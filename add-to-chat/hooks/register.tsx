@@ -93,17 +93,21 @@ async function keepReplies($: EngineInterface) {
   await refreshSession($, false, transcript)
 }
 
-async function surroundings($: EngineInterface): Promise<Surroundings> {
-  const [prompt, list, key, away, mode, map, inSession] = await Promise.all([
-    $.prompt.read(),
-    read($, pending),
-    read($, handled),
-    read($, outside),
-    read($, paneMode),
-    read($, originals),
-    read($, sessionPrompts),
-  ])
-  return { draft: prompt.text, pending: list, handled: key, outside: away, paneWords: ownWords({ mode, pending: list, sent: sentPrompts(map, inSession) }), footer: lineWords(hintLine) }
+/**
+ * What a selection is judged against (see selection.ts). `withWords` false
+ * leaves out the pane's words, for a caller with nothing selected: they come
+ * from every sent prompt, the poll's largest read.
+ */
+async function surroundings($: EngineInterface, withWords = true): Promise<Surroundings> {
+  const [prompt, list, key, away] = await Promise.all([$.prompt.read(), read($, pending), read($, handled), read($, outside)])
+  const paneWords = withWords ? await paneWordsOf($, list) : []
+  return { draft: prompt.text, pending: list, handled: key, outside: away, paneWords, footer: lineWords(hintLine) }
+}
+
+/** Every line of words the pane may draw now (`ownWords`), the offer's aside. */
+async function paneWordsOf($: EngineInterface, list: readonly Annotation[]): Promise<string[]> {
+  const [mode, map, inSession] = await Promise.all([read($, paneMode), read($, originals), read($, sessionPrompts)])
+  return ownWords({ mode, pending: list, sent: sentPrompts(map, inSession) })
 }
 
 /** What the poll last wrote, so it writes state only on a change. */
@@ -117,7 +121,9 @@ function offerKey(offer: Candidate | null): string | null {
 async function poll($: EngineInterface, watch: PollWatch) {
   // The offer before what decides it (see markHandled).
   const offered = await read($, candidate)
-  const [selection, around, panes, sessionId] = await Promise.all([$.ui.selection(), surroundings($), $.ui.panes(), $.session.id()])
+  const [selection, near, panes, sessionId] = await Promise.all([$.ui.selection(), surroundings($, false), $.ui.panes(), $.session.id()])
+  // The pane's words only once there is a selection to tell them from.
+  const around = selection === undefined ? near : { ...near, paneWords: await paneWordsOf($, near.pending) }
 
   // /branch, /resume and /clear go on under another session id, with
   // $.state cleared and no session.start: the originals come back from the
@@ -359,7 +365,12 @@ async function loadOriginals($: EngineInterface): Promise<Originals> {
   return loaded(Object.fromEntries(wanted.map((k, i) => [k, values[i]])), keys)
 }
 
-/** Edits the Originals (see originals.ts): state, then the store's writes, in their order. */
+/**
+ * Edits the Originals (see originals.ts): state, then the store's writes, in
+ * their order. A write the store refuses (another session holding its lock
+ * too long) ends them: this session has the edit in state, and only a later
+ * session goes without it.
+ */
 async function editOriginals($: EngineInterface, edit: (map: Originals) => { originals: Originals; writes: StoreWrite[] }) {
   let writes: StoreWrite[] = []
   await update($, originals, now => {
@@ -367,7 +378,11 @@ async function editOriginals($: EngineInterface, edit: (map: Originals) => { ori
     writes = edited.writes
     return edited.originals
   })
-  for (const w of writes) await ('set' in w ? $.store.set(w.set, w.value) : $.store.delete(w.delete))
+  try {
+    for (const w of writes) await ('set' in w ? $.store.set(w.set, w.value) : $.store.delete(w.delete))
+  } catch {
+    // Kept in state alone: a resume or another session goes without it.
+  }
 }
 
 /**
@@ -458,11 +473,13 @@ export const register: Register = on => {
     if ('drop' in entered) {
       await update($, originals, now => forgotten(now, hash, was))
     } else {
-      const keys = await $.store.keys()
-      await editOriginals($, now => stored(now, hash, keys))
+      // Sent: what this session keeps first, so a store that fails takes
+      // nothing of it (the Annotations would go again with the next prompt).
       await clearPending($)
       replies = promptSent(replies, hash, sent.original.count)
       await update($, sessionPrompts, now => (now.includes(hash) ? now : [...now, hash]))
+      const keys = await $.store.keys().catch(() => null)
+      if (keys !== null) await editOriginals($, now => stored(now, hash, keys))
     }
     return entered
   }).catch(($, e, next) => next(e))
@@ -611,6 +628,10 @@ export const register: Register = on => {
         isPromptCovered: e.props.isPromptCovered === true,
         idleHint: idleHintFor(e.surface, e.viewport?.isFullscreen === true),
         columns: e.props.bodyColumns,
+        // The terminal alone scrolls a part of a pane on its own (`overflowY`),
+        // and only in a seat of its own height: an inline frame fits its
+        // tree, and gives the part that scrolls one row.
+        rows: e.surface === 'terminal' && (e.props.placement === 'dock' || e.props.placement === 'full') ? (e.props.scroll?.bodyRows ?? null) : null,
         mode,
         sent: sentPrompts(map, inSession),
         canJump,

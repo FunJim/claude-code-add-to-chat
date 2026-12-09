@@ -4,6 +4,15 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+
+- In the terminal, an Excerpt too tall for the pane scrolls inside its frame (`↓ N more`, the mouse wheel over it), so the tabs, the Comment field and `[ Send ]` stay in view instead of being pushed below the pane. An Excerpt that fits is drawn as before.
+- The selection poll no longer reads every sent prompt four times a second while nothing is selected.
+
+### Fixed
+
+- A prompt sent while another session held the store's lock no longer leaves its annotations pending, to go again with the next prompt.
+
 ## [0.5.5] - 2026-11-26
 
 ### Fixed

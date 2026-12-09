@@ -19,6 +19,33 @@ export function oneLine(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * The rows `text` takes wrapped at `room` cells (at least 1), as a terminal
+ * wraps words: a word goes to the next row whole, and one longer than a row
+ * starts one and is cut into rows. Each line of the text starts a row.
+ */
+export function wrappedRows(text: string, room: number): number {
+  const max = Math.max(1, room)
+  let rows = 0
+  for (const line of text.split('\n')) {
+    rows += 1
+    let used = 0
+    for (const word of line.split(' ')) {
+      const w = width(word)
+      const gap = used === 0 ? 0 : 1
+      // A space where a row ends takes no row of its own.
+      if (w === 0 || used + gap + w <= max) {
+        used += gap + w
+        continue
+      }
+      if (used > 0) rows += 1
+      rows += Math.ceil(w / max) - 1
+      used = w - (Math.ceil(w / max) - 1) * max
+    }
+  }
+  return rows
+}
+
 /** The text on one line, cut with … to fit `room` cells (at least 2). */
 export function preview(text: string, room: number): string {
   const line = oneLine(text)

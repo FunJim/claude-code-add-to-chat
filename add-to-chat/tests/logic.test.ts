@@ -3,7 +3,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import type { Annotation } from '../types'
 import { marksFor } from '../hooks/annotations'
-import { shownTab } from '../hooks/pane'
+import { frameScrolls, shownTab } from '../hooks/pane'
 import { promptRowView, replyText } from '../hooks/rows'
 import { excerptOf, judge, noteOf, rowSource, selectionKey } from '../hooks/selection'
 import type { Surroundings } from '../hooks/selection'
@@ -232,3 +232,15 @@ describe('sent prompts', () => {
   })
 })
 
+
+test("an Excerpt's frame scrolls only where it and the rest would pass the body's rows, and only where the surface scrolls a part", () => {
+  const a: Annotation = { index: 1, text: Array.from({ length: 8 }, () => 'a line').join('\n'), source: 'assistant' }
+  // Eight lines and the border: ten rows.
+  expect(frameScrolls(20, 10, a, 40)).toBe(false)
+  expect(frameScrolls(19, 10, a, 40)).toBe(true)
+  expect(frameScrolls(null, 10, a, 40)).toBe(false)
+  // Narrower, each line wraps in two inside the border and padding: eighteen rows.
+  const narrow = { ...a, text: Array.from({ length: 8 }, () => 'word word').join('\n') }
+  expect(frameScrolls(28, 10, narrow, 8)).toBe(false)
+  expect(frameScrolls(27, 10, narrow, 8)).toBe(true)
+})

@@ -3,7 +3,7 @@ import type { Engine } from 'claude-code/testing'
 
 import { hashText } from '../hooks/hash'
 import { originalKey, replyKey } from '../hooks/originals'
-import { ADD_LABEL, IDLE_HINT, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
+import { ADD_LABEL, IDLE_HINT, historyRowLabel, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
 import { MENU_ROW_KEY } from '../hooks/menu'
 import { idleHintFor } from '../hooks/pane'
 import { renderTemplate } from '../hooks/template'
@@ -79,6 +79,48 @@ async function commentInPane($: Engine, index: number, text: string, kind: 'subm
 const REPLY = 'Run `npm test` before you **commit the change**.'
 
 describe('the pane', () => {
+  test('an Excerpt taller than the docked pane leaves room: its frame scrolls, the tabs, the Comment and Send stay; one that fits is drawn whole; inline and on the desktop the whole pane scrolls', async ($, on) => {
+    const w = await start($, on)
+    const long = Array.from({ length: 40 }, (_, i) => `line ${i + 1} of the log`).join('\n')
+    await addText($, w, 'a short one', 'r1')
+    let pane = await mountPane($)
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeUndefined()
+    await pane.unmount()
+    await addText($, w, long, 'r2')
+    pane = await mountPane($)
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeDefined()
+    expect(await pane.find({ key: 'show-1' })).toBeDefined()
+    expect(await pane.find({ type: 'Input' })).toBeDefined()
+    expect(await pane.find({ key: 'send' })).toBeDefined()
+    await pane.unmount()
+    // Back on the short one's tab: whole again.
+    pane = await mountPane($)
+    await pane.press({ key: 'show-1' })
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeUndefined()
+    await pane.press({ key: 'show-2' })
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeDefined()
+    await pane.unmount()
+    // Inline the frame fits its tree, and would give the part that scrolls one row.
+    const inline = await mountPane($, 'terminal', 60, false, 'inline')
+    expect(await inline.find({ key: 'excerpt-scroll' })).toBeUndefined()
+    await inline.unmount()
+    const desktop = await mountPane($, 'desktop')
+    expect(await desktop.find({ key: 'excerpt-scroll' })).toBeUndefined()
+    await desktop.unmount()
+    // Sent, the same in the sent view.
+    w.selection = undefined
+    await submit($, 'q')
+    const sent = w.submitted.at(-1)!.text
+    const row = await mountPrompt($, 'u1', sent)
+    await row.press({ key: `clip-${hashText(sent)}` })
+    pane = await mountPane($)
+    expect(await shown(pane)).toContain('You sent “q”')
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeUndefined()
+    await pane.press({ key: 'sent-show-2' })
+    expect(await pane.find({ key: 'excerpt-scroll' })).toBeDefined()
+    expect(await pane.find({ key: 'jump' })).toBeDefined()
+  })
+
   for (const surface of SURFACES) {
     test(`a hint, then the offer, then Add to chat makes a tab (${surface})`, async ($, on) => {
       const w = await start($, on)
@@ -540,6 +582,28 @@ describe('adding a selection', () => {
     expect((await submitted($, w)).map(a => a.source.role)).toEqual(['user', 'tool', 'system', 'transcript'])
   })
 
+  test('with nothing selected the poll reads no sent prompts (the words the pane may draw); a selection, and they keep the pane\'s history unoffered', async ($, on) => {
+    let reads = 0
+    on('state.get', { plugin: 'add-to-chat', key: 'originals' }, ($, e, next) => {
+      reads += 1
+      return next(e)
+    })
+    const w = await start($, on)
+    const sent = await sendOne($, w, 'explain this')
+    await drawRow($, w, 'UserMessage', 'u1', sent)
+    w.selection = undefined
+    await tick(w)
+    reads = 0
+    await tick(w)
+    expect(reads).toBe(0)
+    // The pane's row into its history, selected: the pane's own words.
+    w.selection = { text: historyRowLabel(1) }
+    await tick(w)
+    expect(reads).toBeGreaterThan(0)
+    const pane = await mountPane($)
+    expect(await pane.find({ key: 'add' })).toBeUndefined()
+  })
+
   test('an Excerpt already pending is not offered or added again', async ($, on) => {
     const w = await start($, on)
     await addText($, w, 'npm test', 'r1')
@@ -807,6 +871,25 @@ async function sendOne($: Engine, w: Awaited<ReturnType<typeof start>>, request 
 }
 
 describe('sent prompts', () => {
+  test("a store that refuses the write (another session holds its lock): the prompt goes with its Annotations once, its row still draws what was typed, the next prompt goes as typed", async ($, on) => {
+    const w = await start($, on)
+    w.storeRefusal = 'the store is locked'
+    const sent = await sendOne($, w, 'explain this')
+    expect(sent).toContain('npm test')
+    expect(await tabCount($)).toBe(0)
+    expect(await drawRow($, w, 'UserMessage', 'u1', sent)).toBe('explain this')
+    await submit($, 'and then')
+    expect(w.submitted.at(-1)!.text).toBe('and then')
+    expect(w.store).toEqual({})
+    // The poll keeps going: a reply checked while the store refuses, then a selection.
+    w.messages.push({ role: 'assistant', text: 'the answer', toolUses: [] })
+    await drawRow($, w, 'AssistantMessage', 'a1', 'the answer')
+    await endTurn($)
+    w.selection = { text: 'offered still', requestId: 'r9' }
+    await tick(w)
+    expect(await paneText($)).toContain('offered still')
+  })
+
   test('a rewind puts a prompt sent with Annotations back: what was typed, its Annotations pending again', async ($, on) => {
     const w = await start($, on)
     const sent = await sendOne($, w, 'explain this')
