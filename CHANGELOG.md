@@ -4,9 +4,11 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-09
+
 ### Changed
 
-- In the terminal, an Excerpt too tall for the pane scrolls inside its frame (`↓ N more`, the mouse wheel over it), so the tabs, the Comment field and `[ Send ]` stay in view instead of being pushed below the pane. An Excerpt that fits is drawn as before.
+- In the terminal's docked pane, an Excerpt too tall for the pane scrolls inside its frame (`↓ N more`, the mouse wheel over it), so the tabs, the Comment field and `[ Send ]` stay in view instead of being pushed below the pane. An Excerpt that fits is drawn as before, and a pane framed above the prompt (a narrow terminal) still scrolls whole.
 - The selection poll no longer reads every sent prompt four times a second while nothing is selected.
 
 ### Fixed
@@ -136,7 +138,8 @@ First release, for Claude Code 2.1.296.
 - The Annotation Template: a Codex-style default, or a Mustache-subset file (`templatePath`) that replaces the prompt or rides beside it as context.
 - Prompt rows drawn as what was typed plus `📎 N annotations`, kept across `--resume`.
 
-[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.5...HEAD
+[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.6...HEAD
+[0.5.6]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.3...v0.5.4
 [0.5.3]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.2...v0.5.3

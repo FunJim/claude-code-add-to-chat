@@ -1,6 +1,6 @@
 {
   "name": "add-to-chat",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "Codex-style Add to chat: select text in the transcript (terminal or desktop app), add a comment, and send it with your next prompt; Claude cites each one",
   "author": {
     "name": "FunJim"
