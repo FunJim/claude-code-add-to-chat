@@ -10,7 +10,7 @@ permissions:
 
 env:
   # The mod API is early access: pin the build the tests were written against.
-  CLAUDE_CODE_VERSION: 2.1.332
+  CLAUDE_CODE_VERSION: 2.1.339
   # The oldest build the mod loads on (README): its validate must pass too
   # (ADR 0014). Its test kit lacks what newer builds draw (ContextMenu).
   CLAUDE_CODE_FLOOR: 2.1.300

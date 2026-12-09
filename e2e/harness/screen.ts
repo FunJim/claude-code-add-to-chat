@@ -55,9 +55,17 @@ export function isRule(row: string): boolean {
   return /^─+(?: [^─]+ )?─{20,}/.test(row)
 }
 
-/** The 1-based row of the rule above the prompt box (or past the last row). */
+/** Whether a row is the top edge of a dialog that holds the prompt's place (`/model`): a row of `▔`. */
+function isDialogEdge(row: string): boolean {
+  return /^▔{20,}/.test(row)
+}
+
+/**
+ * The 1-based row of the rule above the prompt box, or of the edge of a
+ * dialog in its place (or past the last row).
+ */
 function promptTop(rows: readonly string[]): number {
-  const i = rows.findIndex(isRule)
+  const i = rows.findIndex(r => isRule(r) || isDialogEdge(r))
   return i === -1 ? rows.length + 1 : i + 1
 }
 

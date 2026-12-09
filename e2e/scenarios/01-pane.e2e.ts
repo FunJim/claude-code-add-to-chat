@@ -160,6 +160,41 @@ describe(PANE, () => {
     assert.deepEqual((await claude.probe.pending()).map(a => a.text), ['Ran the', 'so reading it failed'])
   })
 
+  scenario(PANE, 'an Excerpt taller than the pane: its frame scrolls, the wheel takes it to its end, the tabs, the Comment and Send stay in view', { drivers: ['herdr', 'tmux'] }, async ctx => {
+    const claude = await ctx.launchFixture()
+    await claude.add('Ran the')
+    await waitFor('[ Send ]', () => claude.paneShows(SEND_LABEL), { timeoutMs: 5_000 })
+    assert.ok(paneArea(await claude.screen())!.top === 1, 'docked beside the transcript')
+    assert.ok(await claude.paneShows('╰'), 'a short Excerpt: its frame drawn whole')
+    await ctx.step('drag over the whole transcript in view, down to the plugin prompt\'s reply, and add it: an Excerpt taller than the pane')
+    await claude.waitStill()
+    const to = await claude.find('PLUGIN-ACK', 2)
+    await claude.mouse.drag({ x: 3, y: 1 }, { x: to.x + to.width - 2, y: to.y })
+    await claude.addSelected()
+    await waitFor('the long Excerpt\'s tab', async () => (await claude.probe.pending()).length === 2, { timeoutMs: 3_000 })
+    const below = async () => (await claude.pane()).some(r => /↓ \d+ more/.test(r))
+    await waitFor('its frame cut, the rest counted', below, { timeoutMs: 5_000 })
+    assert.ok(await claude.paneShows(`${COMMENT_LABEL}:`), 'the Comment field in view')
+    assert.ok(await claude.paneShows(SEND_LABEL), 'Send in view')
+    assert.ok(await claude.paneShows('2: Transcript'), 'the tabs in view')
+    await ctx.evidence('the frame cut', await claude.screen())
+    await ctx.step('the wheel over the frame: to its end')
+    const inside = await claude.findInPane('Read the notes')
+    await waitFor(
+      'the frame\'s end',
+      async () => {
+        if (!(await below())) return true
+        await claude.mouse.wheel('down', 5, { x: inside.x, y: inside.y })
+        return false
+      },
+      { timeoutMs: 15_000 },
+    )
+    assert.ok(await claude.paneShows('╰'), 'its bottom border')
+    assert.ok(await claude.paneShows(SEND_LABEL), 'Send still in view')
+    assert.ok(await claude.paneShows('2: Transcript'), 'the tabs still in view')
+    await ctx.evidence('the frame at its end', await claude.screen())
+  })
+
   scenario(PANE, 'while a dialog holds the keys, Send gives way to a line saying it waits; it comes back with the prompt', { drivers: ['herdr', 'tmux'], since: '2.1.325' }, async ctx => {
     const claude = await ctx.launchFixture()
     await claude.add('Ran the')

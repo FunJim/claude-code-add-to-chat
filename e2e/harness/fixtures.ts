@@ -46,13 +46,40 @@ const TOKENS = { cwd: '__ATC_CWD__', slug: '__ATC_SLUG__', home: '__ATC_HOME__' 
 /**
  * Entries of a recorded session that describe the machine it ran on, not
  * the conversation: the installed skills, agents and MCP servers, the tool
- * list snapshot, and reload notices. No row draws them.
+ * list snapshot and the deferred tools, the model's identity, the environment (platform, shell, OS
+ * version), and reload notices; and the API requests as sent (from 2.1.339:
+ * the system prompt, the request's parameters, and how the model is
+ * reached). No row draws them.
  */
-const MACHINE_ATTACHMENTS = ['skill_listing', 'agent_listing_delta', 'mcp_instructions_delta', 'prompt_snapshot']
+const MACHINE_ATTACHMENTS = ['skill_listing', 'agent_listing_delta', 'mcp_instructions_delta', 'prompt_snapshot', 'deferred_tools_delta', 'deferred_tools_record', 'model', 'environment']
+const MACHINE_ENTRIES = ['api-request', 'api-request-blob', 'api-request-route', 'api-request-shape']
 
 function isMachineContext(entry: { type?: string; subtype?: string; attachment?: { type?: string } }): boolean {
   if (entry.type === 'system' && entry.subtype === 'informational') return true
+  if (MACHINE_ENTRIES.includes(entry.type ?? '')) return true
   return MACHINE_ATTACHMENTS.includes(entry.attachment?.type ?? '')
+}
+
+/**
+ * The model every recorded row names: the one the recording asked for may
+ * be a gateway's id (`openrouter/…`), which says how the machine reaches
+ * the model; a resumed fixture never calls one.
+ */
+export const FIXTURE_MODEL = 'claude-haiku-5-5'
+
+/** The fields that name a model, at any depth of an entry. */
+const MODEL_FIELDS = new Set(['model', 'requestedModel', 'resolvedModel', 'modelId'])
+
+/** Every model id `value` names, in its model fields at any depth. */
+function modelsIn(value: unknown, found: Set<string>): Set<string> {
+  if (Array.isArray(value)) for (const v of value) modelsIn(v, found)
+  else if (value !== null && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if (MODEL_FIELDS.has(k) && typeof v === 'string' && v !== '') found.add(v)
+      else modelsIn(v, found)
+    }
+  }
+  return found
 }
 
 /**
@@ -65,8 +92,8 @@ export function forFixture(jsonl: string, { sessionId, cwd }: { sessionId: strin
   const entries = jsonl.split('\n').filter(Boolean).map(line => JSON.parse(line) as Record<string, any>)
   const parentOf = new Map<string, string | null>()
   for (const e of entries) if (isMachineContext(e) && typeof e.uuid === 'string') parentOf.set(e.uuid, e.parentUuid ?? null)
-  // API request ids and the model's name say which gateway served the
-  // recording; numbered ids and the requested model say enough.
+  // API request ids say which gateway served the recording; numbered ids
+  // say enough (the models: FIXTURE_MODEL).
   const requests = new Map<string, string>()
   const kept = entries
     .filter(e => !isMachineContext(e))
@@ -78,7 +105,6 @@ export function forFixture(jsonl: string, { sessionId, cwd }: { sessionId: strin
         if (!requests.has(e.requestId)) requests.set(e.requestId, `req_fixture_${requests.size + 1}`)
         out.requestId = requests.get(e.requestId)
       }
-      if (typeof e.message?.model === 'string' && typeof e.requestedModel === 'string') out.message = { ...e.message, model: e.requestedModel }
       // Thinking signatures are opaque to everyone but the API that made
       // them, and carry its routing; a resumed fixture never calls a model.
       if (Array.isArray(e.message?.content)) {
@@ -86,9 +112,10 @@ export function forFixture(jsonl: string, { sessionId, cwd }: { sessionId: strin
       }
       return out
     })
-  return kept
-    .map(e => JSON.stringify(e))
-    .join('\n')
+  // Whole JSON strings only, so no id rewrites the conversation's words.
+  let text = kept.map(e => JSON.stringify(e)).join('\n')
+  for (const m of modelsIn(kept, new Set())) text = text.replaceAll(JSON.stringify(m), JSON.stringify(FIXTURE_MODEL))
+  return text
     .replaceAll(sessionId, FIXTURE_SESSION)
     .replaceAll(projectSlug(cwd), TOKENS.slug)
     .replaceAll(cwd, TOKENS.cwd)

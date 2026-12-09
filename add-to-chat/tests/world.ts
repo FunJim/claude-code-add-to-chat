@@ -24,6 +24,8 @@ export type World = {
   /** The session's id, and its transcript's messages (a submit adds the prompt). */
   sessionId: string
   messages: { role: 'user' | 'assistant'; text: string; toolUses: [] }[]
+  /** Set, store writes are refused, as when another session holds the store's lock. */
+  storeRefusal?: string
   /** Set, the prompt box takes no fill, as when a dialog holds the keys. */
   fillRefusal?: 'dialog'
   /** Prompts the engine's end refuses, as another plugin would. */
@@ -64,10 +66,12 @@ export async function start($: Engine, on: On, store: Record<string, unknown> = 
   }
   on('store.get', ($, e) => ({ value: w.store[e.key] }))
   on('store.set', ($, e) => {
+    if (w.storeRefusal !== undefined) return { deny: w.storeRefusal }
     w.store[e.key] = JSON.parse(JSON.stringify(e.value))
     return { value: undefined }
   })
   on('store.delete', ($, e) => {
+    if (w.storeRefusal !== undefined) return { deny: w.storeRefusal }
     delete w.store[e.key]
     return { value: undefined }
   })
@@ -127,12 +131,12 @@ export function drawBand($: Engine, isFullscreen = true) {
 }
 
 /** Mounts the add-to-chat pane, docked beside a fullscreen transcript; `isPromptCovered`, while a dialog holds the keys. */
-export function mountPane<P extends 'terminal' | 'desktop' = 'terminal'>($: Engine, surface: P = 'terminal' as P, columns = 60, isPromptCovered = false) {
+export function mountPane<P extends 'terminal' | 'desktop' = 'terminal'>($: Engine, surface: P = 'terminal' as P, columns = 60, isPromptCovered = false, placement: 'dock' | 'inline' = 'dock') {
   const props = {
     title: 'Add to chat',
     isFocused: false,
     bodyColumns: columns,
-    placement: 'dock' as const,
+    placement,
     scroll: { offset: 0, bodyRows: 30 },
     view: {},
     ...(isPromptCovered ? { isPromptCovered: true as const } : {}),

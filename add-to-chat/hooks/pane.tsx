@@ -46,7 +46,7 @@ import {
   sourceLine,
   tabLabel,
 } from './labels'
-import { preview, width } from './text'
+import { preview, width, wrappedRows } from './text'
 
 /** The pane's id: what opens, closes and draws it. */
 export const PANE_ID = 'add-to-chat'
@@ -78,6 +78,12 @@ export type PaneValues = {
   idleHint: string
   /** The cells across the pane's body (`bodyColumns`). */
   columns: number
+  /**
+   * The rows the pane's body has (`scroll.bodyRows`) where the Excerpt's frame
+   * can scroll on its own (a terminal's docked or full pane); null where the
+   * whole tree scrolls (inline, other surfaces).
+   */
+  rows: number | null
   mode: PaneMode
   /** The prompts sent with Annotations, newest first. */
   sent: readonly SentPrompt[]
@@ -226,9 +232,47 @@ function tabRow(el: PaneElements, list: readonly Annotation[], open: number, pre
   )
 }
 
-/** Where an Annotation's Excerpt came from, and the Excerpt in a frame. */
-function excerptBlock(el: PaneElements, a: Annotation) {
+/**
+ * The rows a tab row takes `columns` across: each tab its label and, where
+ * it can be closed, its ✕, packed as the row wraps them.
+ */
+function tabRows(list: readonly Annotation[], columns: number, isClosable: boolean): number {
+  let rows = 1
+  let used = 0
+  for (const a of list) {
+    const w = width(drawnTab(a)) + (isClosable ? 1 + width(CLOSE_TAB) : 0)
+    if (used > 0 && used + 3 + w > columns) {
+      rows += 1
+      used = 0
+    }
+    used += (used === 0 ? 0 : 3) + w
+  }
+  return rows
+}
+
+/** The rows an Excerpt's frame takes `columns` across: its text, wrapped inside the border and padding, and the border. */
+function frameRows(a: Annotation, columns: number): number {
+  return wrappedRows(a.text, columns - 4) + 2
+}
+
+/**
+ * Whether the Excerpt's frame scrolls on its own: where the view, its frame
+ * drawn whole beside the `rest` of its rows, would not fit the body's
+ * `rows`. Then what is above it and under it (the tabs, the Comment, Send)
+ * stays in view; a frame that fits is drawn whole, the rest just under it.
+ */
+export function frameScrolls(rows: number | null, rest: number, a: Annotation, columns: number): boolean {
+  return rows !== null && rest + frameRows(a, columns) > rows
+}
+
+/** Where an Annotation's Excerpt came from, and the Excerpt in a frame: a frame that scrolls (`frameScrolls`) where it would not fit. */
+function excerptBlock(el: PaneElements, a: Annotation, scrolls: boolean) {
   const { Box, Text } = el
+  const frame = (
+    <Box key="excerpt" borderStyle="round" borderDimColor paddingX={1}>
+      <Text wrap="wrap">{a.text}</Text>
+    </Box>
+  )
   return [
     <Text key="source">
       <Text color="claude" bold>
@@ -236,9 +280,13 @@ function excerptBlock(el: PaneElements, a: Annotation) {
       </Text>
       <Text dimColor> {SOURCE_HINT[a.source]}</Text>
     </Text>,
-    <Box key="excerpt" borderStyle="round" borderDimColor paddingX={1}>
-      <Text wrap="wrap">{a.text}</Text>
-    </Box>,
+    scrolls ? (
+      <Box key="excerpt-scroll" flexDirection="column" overflowY="scroll">
+        {frame}
+      </Box>
+    ) : (
+      frame
+    ),
   ]
 }
 
@@ -325,6 +373,9 @@ export function paneView(el: PaneElements, v: PaneValues, act: PaneActions): Ren
       ) as RenderElement
     }
     const open = shown.annotations[shownTab(v.mode.tab, shown.annotations.length) - 1]!
+    // The offer, the rule, the header, a blank, the tabs, a blank, the source; the Comment, the rule and the jump.
+    const comment = open.comment === undefined ? 1 : wrappedRows(`${COMMENT_LABEL}: ${open.comment}`, v.columns)
+    const rest = 4 + tabRows(shown.annotations, v.columns, false) + 2 + comment + 1 + (v.canJump ? 1 : 0)
     return (
       <Box flexDirection="column">
         {offer}
@@ -333,7 +384,7 @@ export function paneView(el: PaneElements, v: PaneValues, act: PaneActions): Ren
         <Text> </Text>
         {tabRow(el, shown.annotations, open.index, 'sent-', act.showSent)}
         <Text> </Text>
-        {excerptBlock(el, open)}
+        {excerptBlock(el, open, frameScrolls(v.rows, rest, open, v.columns))}
         {open.comment === undefined ? (
           <Text dimColor>{NO_COMMENT}</Text>
         ) : (
@@ -365,13 +416,17 @@ export function paneView(el: PaneElements, v: PaneValues, act: PaneActions): Ren
   }
 
   const open = v.pending[shownTab(v.tab, v.pending.length) - 1]!
+  const footer = !v.isDraftEmpty ? SENT_HINT : v.isPromptCovered ? SEND_COVERED_HINT : `[ ${SEND_BUTTON} ] ${SEND_HINT}`
+  // The offer, the rule, the tabs, a blank, the source; the Comment field, the rule, the footer and the way into the history.
+  const field = wrappedRows(`${COMMENT_LABEL}: ${open.comment ?? COMMENT_PLACEHOLDER} ⏎ ${SAVE_LABEL}`, v.columns)
+  const rest = 2 + tabRows(v.pending, v.columns, true) + 2 + field + 1 + wrappedRows(footer, v.columns) + (historyRow === null ? 0 : 1)
   return (
     <Box flexDirection="column">
       {offer}
       {rule('rule')}
       {tabRow(el, v.pending, open.index, '', act.show, act.remove)}
       <Text> </Text>
-      {excerptBlock(el, open)}
+      {excerptBlock(el, open, frameScrolls(v.rows, rest, open, v.columns))}
       <Input
         key={commentKey(open.index, v.commentSaves)}
         label={COMMENT_LABEL}
