@@ -37,7 +37,7 @@ No `npm install` is needed to run (Node ≥ 23.6 runs the TypeScript as is). Ins
   - tool calls, a collapsed tool group, a subagent, a background command and their notifications;
   - bash mode, a command's output, a plugin's prompt.
 
-  [`fixtures/rows.ts`](fixtures/rows.ts) lists what each row shows and what adding from it must give. Re-record after a Claude Code update with `npm run e2e:record`. The recorder replaces paths and the session id with placeholders and drops what describes the recording machine (its installed skills, agents, MCP servers and tool list), so the file is safe to commit.
+  [`fixtures/rows.ts`](fixtures/rows.ts) lists what each row shows and what adding from it must give. Re-record after a Claude Code update with `npm run e2e:record`. The recorder replaces paths and the session id with placeholders and drops what describes the recording machine (its installed skills, agents, MCP servers and tool list, its environment, the model's identity, and the API requests as sent, system prompt included), and names one model (`claude-haiku-5-5`) wherever the recording named the one it ran on (a gateway's id says how the machine reaches it), so the file is safe to commit. Check it all the same before committing: a Claude Code update can add records of its own.
 - **Acts confirmed by what Claude Code saw.** The [probe](probe/) plugin, loaded beside add-to-chat, records the selection, every row's component and `requestId`, add-to-chat's state, turns, toasts and prompts as they enter. Every mouse act is checked against it and redone if the terminal swallowed it. Three things are guarded against:
   - a drag over a still-moving screen;
   - two presses close enough to count as a double click;

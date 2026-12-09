@@ -43,6 +43,13 @@ test('an inline pane: framed above the prompt, the transcript above it', () => {
   assert.deepEqual(locate(screen, 'cat', 1, pane), { x: 8, y: 4, width: 3 })
 })
 
+test('a docked pane over a dialog taller than the pane: the dialog is not the transcript', () => {
+  const dialog = ['  Select model', ...Array.from({ length: 8 }, (_, i) => `    ${i + 1}. a model`), '  Esc to cancel']
+  const screen = ['the cat sat    │               ✕', 'on the mat     │✚ Add to chat “cat”', '               │Send waits', '▔'.repeat(40), ...dialog].join('\n')
+  assert.deepEqual(paneArea(screen), { top: 1, bottom: 3, left: 17, right: 40 })
+  assert.deepEqual(transcriptArea(screen), { top: 1, bottom: 3, left: 1, right: 15 })
+})
+
 test('no pane: the transcript is everything above the prompt box', () => {
   const screen = ['a', 'b', RULE, '❯', RULE].join('\n')
   assert.equal(paneArea(screen), undefined)
