@@ -174,9 +174,9 @@ export function clearBox($: Engine, w: World) {
   return prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } })
 }
 
-/** Mounts the hint line under the prompt, an empty draft and no turn running. */
-export function mountHint<P extends 'terminal' | 'desktop' | 'mobile' = 'terminal'>($: Engine, surface: P = 'terminal' as P) {
-  const props = { isDraft: false, isWorking: false, hint: '? for shortcuts' }
+/** Mounts the hint line under the prompt, an empty draft and no turn running; `isShellMode` for a prompt in `!` shell mode. */
+export function mountHint<P extends 'terminal' | 'desktop' | 'mobile' = 'terminal'>($: Engine, surface: P = 'terminal' as P, isShellMode = false) {
+  const props = { isDraft: false, isWorking: false, hint: '? for shortcuts', ...(isShellMode ? { isShellMode: true as const } : {}) }
   return $.ui.mount({ plugin: 'add-to-chat', surface, component: 'PromptHint', requestId: 'prompt-hint', props, viewport: { columns: 120, rows: 40, isFullscreen: true } })
 }
 

@@ -144,6 +144,18 @@ describe(PANE, () => {
     await at(hintLabel(1, true))
   })
 
+  scenario(PANE, 'in shell mode the count under the prompt says a ! command takes no Annotations with it', { drivers: ['herdr', 'tmux'], since: '2.1.355' }, async ctx => {
+    const claude = await ctx.launchFixture()
+    await claude.add('Ran the')
+    const at = (label: string) => waitFor(`“${label}” under the prompt`, async () => locate(await claude.screen(), label), { timeoutMs: 5_000 })
+    await at(hintLabel(1, true))
+    await ctx.step('type !: the prompt is in shell mode, and the count says the command takes no Annotations')
+    await claude.type('!')
+    await at(hintLabel(1, true, true))
+    assert.equal((await claude.probe.pending()).length, 1, 'the Annotation stays pending')
+    await ctx.evidence('shell mode', await claude.screen())
+  })
+
   scenario(PANE, 'a pane the person closes stays closed until /add-to-chat', { drivers: ['herdr'] }, async ctx => {
     const claude = await ctx.launchFixture()
     await claude.add('Ran the')
@@ -178,8 +190,12 @@ describe(PANE, () => {
     assert.ok(await claude.paneShows(SEND_LABEL), 'Send in view')
     assert.ok(await claude.paneShows('2: Transcript'), 'the tabs in view')
     await ctx.evidence('the frame cut', await claude.screen())
-    await ctx.step('the wheel over the frame: to its end')
+    await ctx.step('hovering the frame shows its scrollbar in the right padding')
     const inside = await claude.findInPane('Read the notes')
+    await claude.mouse.hover({ x: inside.x, y: inside.y })
+    await waitFor('the scrollbar', async () => (await claude.pane()).some(r => r.includes('┃')), { timeoutMs: 5_000 })
+    await ctx.evidence('the scrollbar on hover', await claude.screen())
+    await ctx.step('the wheel over the frame: to its end')
     await waitFor(
       'the frame\'s end',
       async () => {
@@ -195,7 +211,7 @@ describe(PANE, () => {
     await ctx.evidence('the frame at its end', await claude.screen())
   })
 
-  scenario(PANE, 'while a dialog holds the keys, Send gives way to a line saying it waits; it comes back with the prompt', { drivers: ['herdr', 'tmux'], since: '2.1.325' }, async ctx => {
+  scenario(PANE, 'while a dialog holds the keys, Send gives way to a line saying it waits; it comes back with the prompt', { drivers: ['herdr', 'tmux'] }, async ctx => {
     const claude = await ctx.launchFixture()
     await claude.add('Ran the')
     await waitFor('[ Send ]', () => claude.paneShows(SEND_LABEL), { timeoutMs: 5_000 })

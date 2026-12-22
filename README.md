@@ -39,9 +39,8 @@ Sent, the prompt row shows what you typed; Claude's reply cites each annotation:
 
 ## Requirements
 
-- Claude Code 2.1.300 or later, with mods. Earlier versions do not load this version of the mod; on them, use 0.2.1.
+- Claude Code 2.1.337 or later, with mods ([why](docs/adr/0016-require-claude-code-2-1-337.md)). Earlier versions do not load this version of the mod; on them, use 0.5.6.
 - In a terminal, **fullscreen mode**: `CLAUDE_CODE_NO_FLICKER=1`. Outside it the terminal owns the mouse selection and no mod can read it ([why](docs/adr/0001-fullscreen-only-polled-selection.md)).
-- On the desktop app, Claude Code 2.1.325 or later for the right-click row ([Desktop app](#desktop-app)).
 
 ## Install
 

@@ -1,5 +1,5 @@
 // A session's life: hot reload, /clear, the main screen, ctrl+o.
-import { appendFile, cp } from 'node:fs/promises'
+import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe } from 'node:test'
 
@@ -19,10 +19,16 @@ describe(LIFE, () => {
     await cp(PLUGIN_DIR, copy, { recursive: true })
     const claude = await ctx.launchFixture({ pluginDir: copy })
     await claude.add('so reading it failed')
-    // A touch that changes only the file's time reloads nothing: the text must change.
-    await ctx.step('edit the hooks module: the session reloads add-to-chat')
-    await appendFile(join(copy, 'hooks', 'register.tsx'), '// edited by the hot reload scenario\n')
-    await waitFor('the reload notice', async () => /add-to-chat: reloaded/.test(await claude.screen()), { timeoutMs: 20_000 })
+    // A touch that changes only the file's time reloads nothing: the text must
+    // change. The edit gives the pane's footer a word to wait for: 2.1.355
+    // reloads without the transcript's reload notice (see docs/claude-code-notes.md).
+    await ctx.step('edit a label in the copy: the session reloads add-to-chat')
+    const labels = join(copy, 'hooks', 'labels.ts')
+    const before = await readFile(labels, 'utf8')
+    const edited = before.replace("export const SEND_HINT = 'now, or type a prompt and press ↵'", "export const SEND_HINT = 'now, or type a prompt and press ↵ reloaded-after-edit'")
+    assert.notEqual(edited, before, 'the label to edit is still in labels.ts')
+    await writeFile(labels, edited)
+    await waitFor('the reloaded label in the pane', () => claude.paneShows('reloaded-after-edit'), { timeoutMs: 20_000 })
     await waitFor('the pane with its tab', () => claude.paneShows(framed('so reading it failed')), { timeoutMs: 10_000 })
     await claude.comment(1, 'after reload')
     assert.equal((await claude.probe.pending())[0]?.comment, 'after reload')

@@ -561,7 +561,7 @@ export const register: Register = on => {
     return promptHint(
       $.ui.resolve(e),
       engine,
-      { count: list.length, isPaneDrawn: isDrawn, offer: offer === null ? null : offer.text, columns: e.viewport?.columns ?? 80, hint: e.props.hint },
+      { count: list.length, isPaneDrawn: isDrawn, offer: offer === null ? null : offer.text, columns: e.viewport?.columns ?? 80, hint: e.props.hint, isShellMode: (e.props as { isShellMode?: true }).isShellMode === true },
       // Each returns its promise: the press waits for the work it starts.
       { toggle: () => (isDrawn ? hidePane($) : openPane($)), add: () => addSelection($), dismiss: () => dismissOffer($) },
     )

@@ -36,9 +36,8 @@ https://github.com/user-attachments/assets/5044dd19-1656-4286-bbdd-48e61a96fe1a
 
 ## 环境要求
 
-- Claude Code 2.1.300 或更新版本，需要支持 mods。更早的版本无法加载当前版本的 mod，请使用 0.2.1。
+- Claude Code 2.1.337 或更新版本，需要支持 mods（[原因](docs/adr/0016-require-claude-code-2-1-337.md)）。更早的版本无法加载当前版本的 mod，请使用 0.5.6。
 - 在终端里需要 **fullscreen 模式**：`CLAUDE_CODE_NO_FLICKER=1`。非 fullscreen 时鼠标选区由终端管理，插件读不到（[原因](docs/adr/0001-fullscreen-only-polled-selection.md)）。
-- 在 desktop app 里，右键菜单那一项需要 Claude Code 2.1.325 或更新版本（见 [Desktop app](#desktop-app)）。
 
 ## 安装
 

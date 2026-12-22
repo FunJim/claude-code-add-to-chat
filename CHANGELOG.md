@@ -4,6 +4,12 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Claude Code 2.1.337 or later (was 2.1.300). On 2.1.300–2.1.336, stay on 0.5.6.
+- In the terminal's docked pane, the frame around a scrolling Excerpt leaves three cells at the right, where a scrollbar shows while the mouse hovers over it.
+- In `!` shell mode, the count under the prompt says `not sent with ! commands`: Enter runs the command and leaves the annotations pending.
+
 ## [0.5.6] - 2026-12-09
 
 ### Changed

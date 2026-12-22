@@ -4,9 +4,8 @@ Codex's "Add to chat", for Claude Code. Select any text in the transcript (a lin
 
 ## Requirements
 
-- Claude Code 2.1.300 or later, with mods.
+- Claude Code 2.1.337 or later, with mods.
 - In a terminal, fullscreen mode: start Claude Code with `CLAUDE_CODE_NO_FLICKER=1`, or set it under `env` in your settings. Outside fullscreen the terminal owns the mouse selection and no mod can read it.
-- In the desktop app, Claude Code 2.1.325 or later, for the right-click menu row.
 
 ## Install
 

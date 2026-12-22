@@ -265,7 +265,11 @@ export function frameScrolls(rows: number | null, rest: number, a: Annotation, c
   return rows !== null && rest + frameRows(a, columns) > rows
 }
 
-/** Where an Annotation's Excerpt came from, and the Excerpt in a frame: a frame that scrolls (`frameScrolls`) where it would not fit. */
+/**
+ * Where an Annotation's Excerpt came from, and the Excerpt in a frame: a
+ * frame that scrolls (`frameScrolls`) where it would not fit. The right
+ * padding is the room the scrollbar shows in on hover.
+ */
 function excerptBlock(el: PaneElements, a: Annotation, scrolls: boolean) {
   const { Box, Text } = el
   const frame = (
@@ -281,7 +285,7 @@ function excerptBlock(el: PaneElements, a: Annotation, scrolls: boolean) {
       <Text dimColor> {SOURCE_HINT[a.source]}</Text>
     </Text>,
     scrolls ? (
-      <Box key="excerpt-scroll" flexDirection="column" overflowY="scroll">
+      <Box key="excerpt-scroll" flexDirection="column" overflowY="scroll" paddingRight={3}>
         {frame}
       </Box>
     ) : (

@@ -88,7 +88,7 @@ describe('the pane', () => {
     await pane.unmount()
     await addText($, w, long, 'r2')
     pane = await mountPane($)
-    expect(await pane.find({ key: 'excerpt-scroll' })).toBeDefined()
+    expect((await pane.find({ key: 'excerpt-scroll' }))?.props).toMatchObject({ overflowY: 'scroll', paddingRight: 3 })
     expect(await pane.find({ key: 'show-1' })).toBeDefined()
     expect(await pane.find({ type: 'Input' })).toBeDefined()
     expect(await pane.find({ key: 'send' })).toBeDefined()
@@ -207,6 +207,16 @@ describe('the pane', () => {
       expect(w.panes.has('add-to-chat')).toBe(true)
       expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 2 annotations · hide pane')
       await hint.unmount()
+    })
+
+    test(`in shell mode the count says a ! command takes no Annotations with it (${surface})`, async ($, on) => {
+      const w = await start($, on)
+      await addText($, w, 'one', 'r1')
+      const hint = await mountHint($, surface, true)
+      expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 1 annotation · not sent with ! commands · hide pane')
+      await hint.press({ key: 'hint-clip' })
+      expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 1 annotation · not sent with ! commands · show pane')
+      expect(w.panes.has('add-to-chat')).toBe(false)
     })
   }
 
