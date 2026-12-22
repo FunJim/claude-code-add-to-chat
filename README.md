@@ -56,7 +56,7 @@ Answer `y` to add the marketplace, then pick a scope. Start Claude Code with `CL
 
 The pane opens when you ask for it: `/add-to-chat`, or the count under the prompt once something is added. It sits beside the transcript, or above the prompt under 110 columns. Its first row says `Select text in the transcript to add it.`
 
-1. **Select** text in the transcript with the mouse. The line under the prompt offers `[ ✚ Add to chat ] "…" ✕` (the pane's first row does, while the pane is open). Click the button, or run `/add-to-chat`; `✕` dismisses the offer.
+1. **Select** text in the transcript with the mouse. The line under the prompt offers `[ ✚ Add to chat ] "…" ✕` (the pane's first row does, while the pane is open). Click the button, run `/add-to-chat`, or press `ctrl+x c` at the prompt; `✕` dismisses the offer.
 2. The annotation gets a **tab** (`1: Claude ✕   2: You ✕`); press its digit to switch to it. The open tab shows the whole excerpt, where it came from, and a **Comment** field: click it and type (Enter saves it; switching tabs or sending keeps it too). Or leave it empty.
 3. Repeat. Each annotated text gets a mark like `⁽¹⁾` in the transcript. Close a tab with its `✕` to remove that annotation. `📎 N annotations · hide pane` under the prompt counts them; click it to hide the pane or show it again.
 4. **Send** your prompt as usual. Your message shows as what you typed plus `📎 N annotations ↗`; ctrl+o shows what the model received. With nothing to type, `[ Send ]` puts `(see annotations)` in the prompt for you to send.

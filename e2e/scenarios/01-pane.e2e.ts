@@ -126,6 +126,20 @@ describe(PANE, () => {
     await ctx.evidence('screen', await claude.screen())
   })
 
+  scenario(PANE, 'ctrl+x c at the prompt adds the selection and opens the pane', { drivers: ['herdr', 'tmux'] }, async ctx => {
+    const claude = await ctx.launchFixture({ openPane: false })
+    await claude.select('Ran the')
+    await ctx.step('ctrl+x c: the selection is added and the pane opens on it')
+    await claude.press('ctrl+x')
+    await claude.type('c')
+    await waitFor('the Annotation', async () => (await claude.probe.pending()).length === 1, { timeoutMs: 5_000 })
+    await waitFor('the pane with the tab', () => claude.paneShows(framed('Ran the')), { timeoutMs: 5_000 })
+    assert.equal((await claude.probe.pending())[0]?.text, 'Ran the')
+    assert.equal((await claude.toasts()).at(-1), addedToast(1))
+    assert.deepEqual((await claude.probe.toastCalls()).at(-1), { text: addedToast(1), place: 'bar', key: 'add' })
+    await ctx.evidence('screen after ctrl+x c', await claude.screen())
+  })
+
   scenario(PANE, 'with Annotations pending, the count under the prompt hides the pane and shows it again', { drivers: ['herdr', 'tmux'] }, async ctx => {
     const claude = await ctx.launchFixture()
     await claude.add('Ran the')

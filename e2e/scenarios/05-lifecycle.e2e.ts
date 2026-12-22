@@ -6,7 +6,7 @@ import { describe } from 'node:test'
 import { NEEDS_FULLSCREEN, PANE_EMPTY } from '../../add-to-chat/hooks/labels.ts'
 import { framed } from '../harness/claude.ts'
 import { sleep, waitFor } from '../harness/exec.ts'
-import { PLUGIN_DIR } from '../harness/fixtures.ts'
+import { FIXTURE_SESSION, PLUGIN_DIR } from '../harness/fixtures.ts'
 import { paneArea } from '../harness/screen.ts'
 import { assert, scenario } from '../harness/scenario.ts'
 
@@ -32,6 +32,20 @@ describe(LIFE, () => {
     await waitFor('the pane with its tab', () => claude.paneShows(framed('so reading it failed')), { timeoutMs: 10_000 })
     await claude.comment(1, 'after reload')
     assert.equal((await claude.probe.pending())[0]?.comment, 'after reload')
+  })
+
+  scenario(LIFE, 'pending Annotations and an unsaved Comment draft survive a resume', { drivers: ['herdr', 'tmux'] }, async ctx => {
+    const claude = await ctx.launchFixture()
+    await claude.add('so reading it failed')
+    await claude.typeComment(1, 'a draft comment')
+    await waitFor('the draft', async () => (await claude.probe.state()).commentDrafts['1'] === 'a draft comment', { timeoutMs: 3_000 })
+    await claude.close()
+    await ctx.step('resumed in a new session: the Annotation is pending again, its Comment draft still typed')
+    const again = await ctx.launch({ name: 'again', cwd: claude.cwd, resume: FIXTURE_SESSION })
+    await waitFor('the pending Annotation', async () => (await again.probe.pending())[0]?.text === 'so reading it failed', { timeoutMs: 30_000 })
+    await waitFor('the draft again', async () => (await again.probe.state()).commentDrafts['1'] === 'a draft comment', { timeoutMs: 10_000 })
+    await waitFor('the pane with its tab', () => again.paneShows(framed('so reading it failed')), { timeoutMs: 10_000 })
+    await ctx.evidence('screen after --resume', await again.screen())
   })
 
   scenario(LIFE, '/clear drops the pending Annotations', { drivers: ['herdr'] }, async ctx => {

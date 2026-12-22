@@ -4,7 +4,14 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Added
+
+- Press `ctrl+x c` at the prompt to add the selected text and open the pane on it, as `/add-to-chat` does with a selection.
+- Pending annotations and unsaved Comment drafts are kept with the conversation: a resumed or forked session brings them back; `/clear` starts without them.
+
 ### Changed
+
+- The transient notes (added, already added, Send refused, jump not drawn yet) now show as a single line on the notification bar by the prompt, one line per kind replacing the last, instead of a floating toast; the fullscreen notice stays a toast.
 
 - Requires Claude Code 2.1.337 or later (was 2.1.300). On 2.1.300–2.1.336, stay on 0.5.6.
 - In the terminal's docked pane, the frame around a scrolling Excerpt leaves three cells at the right, where a scrollbar shows while the mouse hovers over it.

@@ -71,7 +71,7 @@ No offer is made, and `/add-to-chat` adds nothing, when:
 - the same text from the same row is already pending;
 - the selection has no `requestId` and its text comes from the prompt draft or from the pane itself.
 
-`/add-to-chat` opens the pane (again) and adds the selection if there is one to add, from the keyboard. It is the person asking: it adds a selection last added or dismissed too, never one already pending. It answers with a toast and no output: command output enters the model's context.
+`/add-to-chat` opens the pane (again) and adds the selection if there is one to add, from the keyboard. It is the person asking: it adds a selection last added or dismissed too, never one already pending. It answers with a toast and no output: command output enters the model's context. `ctrl+x c` at the prompt does the same when there is a selection to add: it adds it and opens the pane on it (`ctrl+x a` is already bound by Claude Code; [notes](claude-code-notes.md#the-prompt)). The `ui.key` hook takes the key at once and runs the work after it, a key waiting only 50 ms.
 
 Adding creates the Annotation at once, with no Comment, numbered one past the pending count, and opens its tab.
 
@@ -192,6 +192,7 @@ A rewind (Esc Esc) or a step through the prompt history (↑ ↓, its search or 
 ## Lifecycle
 
 - `/clear` ends the session (`session.end`, reason `clear`) with no new `session.start`; the rows the pending Annotations point at are gone, so the list and the offer are cleared.
+- Pending Annotations and unsaved Comment drafts are kept with the conversation (`lasts: 'transcript'` on every write of `pending` and `commentDrafts`): a resume in a new session brings them back, a fork too, a compaction carries them, and `/clear` starts without them. A send clears them with a write of their own.
 - A reload keeps `$.state` but the pane does not redraw until state changes, so `session.start` clears the offer and the first poll writes it again. The pane itself stays open.
 - A turn in progress: an Annotation added then goes with the queued prompt, which Claude Code folds into the running turn.
 - A compaction, `/compact` or automatic, keeps the pending list, and the prompts sent before it keep their 📎 row, their place in the pane's history and their Annotations on ↑: the session id stays, the rows stay on screen and `$.session.messages()` still holds those prompts. The prompt that sets off an automatic one has been rewritten by then, so its Annotations go with it; its summary sits between that prompt and the reply, which is still kept with the prompt it answers ([notes](claude-code-notes.md#lifecycle)).
@@ -239,8 +240,9 @@ The API (`claude-code.d.ts`, laid by the engine in `add-to-chat/.claude-plugin/t
 | `[ Send ]` and the draft | `$.prompt.fill`, `$.prompt.read` |
 | a sent prompt back in the box | `prompt.change` (`origin`: `history`, `engine`) |
 | hiding the pane | `$.ui.close` |
-| `/add-to-chat` | `$.command.register`, `command.run` |
+| `/add-to-chat`, `ctrl+x c` | `$.command.register`, `command.run`; `ui.key` at the `Prompt` |
 | redrawing after a turn | `turn.complete`, `$.ui.invalidate('ui.render')` |
 | `/clear` | `session.end` |
 | prompt originals across sessions | `$.store` |
-| messages | `$.ui.toast` |
+| messages | `$.ui.toast`: `place: 'bar'` with a `key` for the transient notes (`add`, `send`, `jump`); a floating toast for the fullscreen notice |
+| pending Annotations across a resume | `$.state` with `lasts: 'transcript'` |

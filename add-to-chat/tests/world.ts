@@ -12,6 +12,8 @@ export type World = {
   draft: string
   isFullscreen: boolean
   toasts: string[]
+  /** Every `$.ui.toast` call: the text and the options the engine saw. */
+  toastCalls: { text: string | undefined; place?: string; key?: string }[]
   fills: string[]
   submitted: { text: string; context?: readonly string[] }[]
   store: Record<string, unknown>
@@ -55,6 +57,7 @@ export async function start($: Engine, on: On, store: Record<string, unknown> = 
     draft: '',
     isFullscreen: true,
     toasts: [],
+    toastCalls: [],
     fills: [],
     submitted: [],
     store: { ...store },
@@ -97,7 +100,8 @@ export async function start($: Engine, on: On, store: Record<string, unknown> = 
   on('ui.panes', () => ({ value: [...w.panes].map(id => ({ id, title: id, isShown: true, isFocused: false, isPlaced: true })) }))
   on('prompt.read', () => ({ value: { text: w.draft, cursor: w.draft.length } }))
   on('ui.toast', ($, e) => {
-    w.toasts.push(e.text)
+    w.toasts.push(e.text ?? '')
+    w.toastCalls.push({ text: e.text, ...(e.place === undefined ? {} : { place: e.place }), ...(e.key === undefined ? {} : { key: e.key }) })
     return { value: undefined }
   })
   on('prompt.change', ($, e) => ({ text: e.text }))

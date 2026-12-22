@@ -18,7 +18,7 @@ At the prompt of a Claude Code session:
 ## Use
 
 1. Select text in the transcript.
-   - Terminal: the line under the prompt offers `[ ✚ Add to chat ]`; click it, or run `/add-to-chat`.
+   - Terminal: the line under the prompt offers `[ ✚ Add to chat ]`; click it, run `/add-to-chat`, or press `ctrl+x c` at the prompt.
    - Desktop app: right-click the selection and choose `✚ Add to chat`.
 2. Each annotation gets a tab in the pane with its excerpt, where it came from, and a Comment field. Leave the comment empty, or type a question about the excerpt.
 3. Send your prompt as usual. It shows as what you typed plus `📎 N annotations ↗`, and Claude's reply marks the sentences that answer each annotation.

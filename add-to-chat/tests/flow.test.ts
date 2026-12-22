@@ -3,7 +3,7 @@ import type { Engine } from 'claude-code/testing'
 
 import { hashText } from '../hooks/hash'
 import { originalKey, replyKey } from '../hooks/originals'
-import { ADD_LABEL, IDLE_HINT, historyRowLabel, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
+import { ADD_LABEL, ALREADY_ADDED, IDLE_HINT, historyRowLabel, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
 import { MENU_ROW_KEY } from '../hooks/menu'
 import { idleHintFor } from '../hooks/pane'
 import { renderTemplate } from '../hooks/template'
@@ -389,6 +389,9 @@ describe('the pane', () => {
     expect(w.toasts).toEqual([])
     await addText($, w, 'npm test', 'r1')
     expect(w.toasts.at(-1)).toMatch(/Added ①/)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'add' })
+    await runCommand($, w)
+    expect(w.toastCalls.at(-1)).toMatchObject({ text: ALREADY_ADDED, place: 'bar', key: 'add' })
   })
 
   test('/add-to-chat outside fullscreen says fullscreen is needed and opens nothing', async ($, on) => {
@@ -397,6 +400,7 @@ describe('the pane', () => {
     const ran = await runCommand($, w)
     expect(ran.text).toBeUndefined()
     expect(w.toasts.at(-1)).toMatch(/fullscreen/)
+    expect(w.toastCalls.at(-1)?.place).toBeUndefined(), 'the fullscreen notice stays a floating toast'
     expect(w.panes.has('add-to-chat')).toBe(false)
   })
 
@@ -431,6 +435,7 @@ describe('the pane', () => {
     await pane.press({ key: 'send' })
     expect(w.fills).toEqual([])
     expect(w.toasts.at(-1)).toBe(SEND_REFUSED)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'send' })
     await pane.unmount()
     expect(await tabCount($)).toBe(1)
   })
@@ -1113,6 +1118,7 @@ describe('sent prompts', () => {
     const pane = await mountPane($)
     await pane.press({ key: 'jump' })
     expect(w.toasts.at(-1)).toBe(NOT_DRAWN)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'jump' })
   })
 
   test('opened from the history before its row is drawn, there is nothing to jump to', async ($, on) => {
