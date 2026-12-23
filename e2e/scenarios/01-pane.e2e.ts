@@ -138,6 +138,12 @@ describe(PANE, () => {
     assert.equal((await claude.toasts()).at(-1), addedToast(1))
     assert.deepEqual((await claude.probe.toastCalls()).at(-1), { text: addedToast(1), place: 'bar', key: 'add' })
     await ctx.evidence('screen after ctrl+x c', await claude.screen())
+    await ctx.step('close the pane: the selection reflowed when the mark and pane came does not offer again')
+    await claude.clickInPane(CLOSE_TAB, { dx: 0 })
+    await waitFor('the pane to close', async () => paneArea(await claude.screen()) === undefined, { timeoutMs: 5_000 })
+    await sleep(1_000)
+    assert.equal((await claude.probe.state()).candidate, null)
+    assert.ok(!(await claude.screen()).includes(ADD_LABEL), 'no offer appears after closing the pane')
   })
 
   scenario(PANE, 'with Annotations pending, the count under the prompt hides the pane and shows it again', { drivers: ['herdr', 'tmux'] }, async ctx => {

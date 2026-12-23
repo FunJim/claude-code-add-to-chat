@@ -48,6 +48,8 @@ declare module 'claude-code' {
       handled: string | null
       /** `selectionKey` of the selection last found outside the transcript (the draft, the pane, the line under the prompt), while the engine still reports it. */
       outside: string | null
+      /** The row just added from may still reflow: a changed selection there is handled, not offered, for a few polls. */
+      settling: { requestId: string; ticks: number } | null
       /** What the pane's first row says of the selection reported when its Excerpt is pending, or null. */
       selectionNote: SelectionNote | null
       /** Whether the pane is open, as the poll last saw `$.ui.panes()`. */
