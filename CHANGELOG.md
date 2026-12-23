@@ -4,6 +4,8 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-23
+
 ### Added
 
 - Press `ctrl+x c` at the prompt to add the selected text and open the pane on it, as `/add-to-chat` does with a selection.
@@ -11,11 +13,14 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ### Changed
 
-- The transient notes (added, already added, Send refused, jump not drawn yet) now show as a single line on the notification bar by the prompt, one line per kind replacing the last, instead of a floating toast; the fullscreen notice stays a toast.
-
 - Requires Claude Code 2.1.337 or later (was 2.1.300). On 2.1.300–2.1.336, stay on 0.5.6.
+- The transient notes (added, already added, Send refused, jump not drawn yet) now show as a single line on the notification bar by the prompt, one line per kind replacing the last, instead of a floating toast; the fullscreen notice stays a toast.
 - In the terminal's docked pane, the frame around a scrolling Excerpt leaves three cells at the right, where a scrollbar shows while the mouse hovers over it.
 - In `!` shell mode, the count under the prompt says `not sent with ! commands`: Enter runs the command and leaves the annotations pending.
+
+### Fixed
+
+- A mark on a prompt pasted inside `<pasted_content>` tags is drawn bare instead of wrapped in literal backticks.
 
 ## [0.5.6] - 2026-12-09
 
@@ -151,7 +156,8 @@ First release, for Claude Code 2.1.296.
 - The Annotation Template: a Codex-style default, or a Mustache-subset file (`templatePath`) that replaces the prompt or rides beside it as context.
 - Prompt rows drawn as what was typed plus `📎 N annotations`, kept across `--resume`.
 
-[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.6...HEAD
+[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.7...HEAD
+[0.5.7]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.4...v0.5.5
 [0.5.4]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.3...v0.5.4
