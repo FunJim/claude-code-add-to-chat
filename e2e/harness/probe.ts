@@ -5,7 +5,7 @@ import type { Annotation, Candidate as Selection } from '../../add-to-chat/types
 import { waitFor } from './exec.ts'
 
 export type { Annotation, Selection }
-export type AddToChatState = { pending: Annotation[]; candidate: Selection | null; paneTab: number; replyCounts: Record<string, number> }
+export type AddToChatState = { pending: Annotation[]; candidate: Selection | null; paneTab: number; replyCounts: Record<string, number>; commentDrafts: Record<string, string> }
 export type Row = { component: string; requestId?: string; text?: string }
 
 type Event =
@@ -14,7 +14,7 @@ type Event =
   | { kind: 'state'; t: number } & AddToChatState
   | { kind: 'row'; t: number } & Row
   | { kind: 'turn'; t: number; phase: 'start' | 'complete' }
-  | { kind: 'toast'; t: number; text: string }
+  | { kind: 'toast'; t: number; text: string; place?: string; key?: string }
 
 export class ProbeLog {
   readonly file: string
@@ -51,7 +51,7 @@ export class ProbeLog {
 
   async state(): Promise<AddToChatState> {
     const last = (await this.of('state')).at(-1)
-    return { pending: last?.pending ?? [], candidate: last?.candidate ?? null, paneTab: last?.paneTab ?? 1, replyCounts: last?.replyCounts ?? {} }
+    return { pending: last?.pending ?? [], candidate: last?.candidate ?? null, paneTab: last?.paneTab ?? 1, replyCounts: last?.replyCounts ?? {}, commentDrafts: last?.commentDrafts ?? {} }
   }
 
   async pending(): Promise<Annotation[]> {
@@ -66,6 +66,11 @@ export class ProbeLog {
 
   async toasts(): Promise<string[]> {
     return (await this.of('toast')).map(t => t.text)
+  }
+
+  /** Each toast's text with where and under what key the mod asked for it. */
+  async toastCalls(): Promise<{ text: string; place?: string; key?: string }[]> {
+    return (await this.of('toast')).map(({ text, place, key }) => ({ text, ...(place === undefined ? {} : { place }), ...(key === undefined ? {} : { key }) }))
   }
 
   async turnsCompleted(): Promise<number> {

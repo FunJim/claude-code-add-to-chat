@@ -110,7 +110,7 @@ export const register: Register = on => {
   })
 
   on('ui.toast', async ($, e, next) => {
-    void log($, 'toast', { text: e.text })
+    void log($, 'toast', { text: e.text, ...(e.place === undefined ? {} : { place: e.place }), ...(e.key === undefined ? {} : { key: e.key }) })
     return next(e)
   }).catch(($, e, next) => next(e))
 

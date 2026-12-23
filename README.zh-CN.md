@@ -36,9 +36,8 @@ https://github.com/user-attachments/assets/5044dd19-1656-4286-bbdd-48e61a96fe1a
 
 ## 环境要求
 
-- Claude Code 2.1.300 或更新版本，需要支持 mods。更早的版本无法加载当前版本的 mod，请使用 0.2.1。
+- Claude Code 2.1.337 或更新版本，需要支持 mods（[原因](docs/adr/0016-require-claude-code-2-1-337.md)）。更早的版本无法加载当前版本的 mod，请使用 0.5.6。
 - 在终端里需要 **fullscreen 模式**：`CLAUDE_CODE_NO_FLICKER=1`。非 fullscreen 时鼠标选区由终端管理，插件读不到（[原因](docs/adr/0001-fullscreen-only-polled-selection.md)）。
-- 在 desktop app 里，右键菜单那一项需要 Claude Code 2.1.325 或更新版本（见 [Desktop app](#desktop-app)）。
 
 ## 安装
 
@@ -54,7 +53,7 @@ https://github.com/user-attachments/assets/5044dd19-1656-4286-bbdd-48e61a96fe1a
 
 面板在你需要时才打开：执行 `/add-to-chat`，或者收录内容后点输入框下方的计数。它显示在 transcript 旁边，终端窄于 110 列时显示在输入框上方。面板第一行显示 `Select text in the transcript to add it.`。
 
-1. **选中**：用鼠标在 transcript 里选中一段文字，输入框下方会出现 `[ ✚ Add to chat ] "…" ✕`（面板打开时则出现在面板第一行）。点按钮，或者执行 `/add-to-chat`；点 `✕` 关掉这次的提议。
+1. **选中**：用鼠标在 transcript 里选中一段文字，输入框下方会出现 `[ ✚ Add to chat ] "…" ✕`（面板打开时则出现在面板第一行）。点按钮，执行 `/add-to-chat`，或者在输入框按 `ctrl+x c`；点 `✕` 关掉这次的提议。
 2. 每条 annotation 会有一个 **tab**（`1: Claude ✕   2: You ✕`），按对应的数字键可以切换。当前 tab 显示完整的原文、来源和一个 **Comment** 输入框：点击后输入即可（按 Enter 保存；切换 tab 或发送时也会自动保留）。也可以留空。
 3. 可以重复多次。每段被收录的文字在 transcript 里会带上 `⁽¹⁾` 这样的标记。点 tab 上的 `✕` 会删除这条 annotation。输入框下方的 `📎 N annotations · hide pane` 会显示数量，点击可以隐藏或重新显示面板。
 4. **发送**：像平常一样发送 prompt。transcript 里你的消息显示为你输入的内容加一行 `📎 N annotations ↗`，按 ctrl+o 可以看到模型实际收到的完整内容。如果没有要输入的内容，点 `[ Send ]` 会在输入框里填上 `(see annotations)`，再按 Enter 发送即可。

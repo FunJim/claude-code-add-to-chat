@@ -30,3 +30,20 @@ test('forFixture drops what describes the machine and names one model throughout
   assert.ok(!out.includes('WebFetch'))
   assert.equal(rows[1].requestId, 'req_fixture_1')
 })
+
+test('forFixture drops the machine\'s hooks and replaces the temporary folder', () => {
+  const entries = [
+    { type: 'user', uuid: 'u1', parentUuid: null, message: { role: 'user', content: 'hi' } },
+    { type: 'system', subtype: 'stop_hook_summary', uuid: 'h1', parentUuid: 'u1', hookInfos: [{ command: "'/opt/homebrew/opt/moshi-hook/bin/moshi-hook' claude-hook" }] },
+    { type: 'attachment', uuid: 'h2', parentUuid: 'h1', attachment: { type: 'hook_success', hookName: 'Stop', command: 'ORCA_AGENT_HOOK_TOKEN', stdout: '{}\n' } },
+    { type: 'user', uuid: 'u2', parentUuid: 'h2', message: { role: 'user', content: 'Output is at /private/tmp/claude-501/abc/tasks/x.output' } },
+  ]
+  const out = forFixture(entries.map(e => JSON.stringify(e)).join('\n'), { sessionId: 's-real', cwd: '/nowhere' })
+  const rows = out.split('\n').map(l => JSON.parse(l))
+  assert.deepEqual(rows.map(r => r.type), ['user', 'user'])
+  assert.equal(rows[1].parentUuid, 'u1')
+  assert.ok(!out.includes('moshi-hook'))
+  assert.ok(!out.includes('ORCA_AGENT'))
+  assert.ok(!out.includes('claude-501'))
+  assert.ok(rows[1].message.content.includes('__ATC_TMP__/abc/tasks/x.output'))
+})

@@ -95,9 +95,13 @@ export function clipButtonLabel(count: number): string {
   return `${clipLine(count)} ↗`
 }
 
-/** The count under the prompt, a toggle: it shows the pane, or hides the pane drawn. */
-export function hintLabel(count: number, isPaneDrawn: boolean): string {
-  return `${clipLine(count)} · ${isPaneDrawn ? 'hide' : 'show'} pane`
+/**
+ * The count under the prompt, a toggle: it shows the pane, or hides the
+ * pane drawn. In shell mode (`!`) a submitted command takes no Annotations
+ * with it, and the row says so.
+ */
+export function hintLabel(count: number, isPaneDrawn: boolean, isShellMode = false): string {
+  return `${clipLine(count)} · ${isShellMode ? 'not sent with ! commands · ' : ''}${isPaneDrawn ? 'hide' : 'show'} pane`
 }
 
 /** Whether a line is a `📎 N annotations` line (or its button), or any head of one. */

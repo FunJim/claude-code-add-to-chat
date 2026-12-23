@@ -3,7 +3,7 @@ import type { Engine } from 'claude-code/testing'
 
 import { hashText } from '../hooks/hash'
 import { originalKey, replyKey } from '../hooks/originals'
-import { ADD_LABEL, IDLE_HINT, historyRowLabel, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
+import { ADD_LABEL, ALREADY_ADDED, IDLE_HINT, historyRowLabel, MENU_HINT, NEEDS_FULLSCREEN_HINT, NOT_DRAWN, PANE_EMPTY, SEND_COVERED_HINT, SEND_REFUSED, clipLine } from '../hooks/labels'
 import { MENU_ROW_KEY } from '../hooks/menu'
 import { idleHintFor } from '../hooks/pane'
 import { renderTemplate } from '../hooks/template'
@@ -88,7 +88,7 @@ describe('the pane', () => {
     await pane.unmount()
     await addText($, w, long, 'r2')
     pane = await mountPane($)
-    expect(await pane.find({ key: 'excerpt-scroll' })).toBeDefined()
+    expect((await pane.find({ key: 'excerpt-scroll' }))?.props).toMatchObject({ overflowY: 'scroll', paddingRight: 3 })
     expect(await pane.find({ key: 'show-1' })).toBeDefined()
     expect(await pane.find({ type: 'Input' })).toBeDefined()
     expect(await pane.find({ key: 'send' })).toBeDefined()
@@ -207,6 +207,16 @@ describe('the pane', () => {
       expect(w.panes.has('add-to-chat')).toBe(true)
       expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 2 annotations · hide pane')
       await hint.unmount()
+    })
+
+    test(`in shell mode the count says a ! command takes no Annotations with it (${surface})`, async ($, on) => {
+      const w = await start($, on)
+      await addText($, w, 'one', 'r1')
+      const hint = await mountHint($, surface, true)
+      expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 1 annotation · not sent with ! commands · hide pane')
+      await hint.press({ key: 'hint-clip' })
+      expect((await hint.find({ key: 'hint-clip' }))?.text).toBe('📎 1 annotation · not sent with ! commands · show pane')
+      expect(w.panes.has('add-to-chat')).toBe(false)
     })
   }
 
@@ -379,6 +389,9 @@ describe('the pane', () => {
     expect(w.toasts).toEqual([])
     await addText($, w, 'npm test', 'r1')
     expect(w.toasts.at(-1)).toMatch(/Added ①/)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'add' })
+    await runCommand($, w)
+    expect(w.toastCalls.at(-1)).toMatchObject({ text: ALREADY_ADDED, place: 'bar', key: 'add' })
   })
 
   test('/add-to-chat outside fullscreen says fullscreen is needed and opens nothing', async ($, on) => {
@@ -387,6 +400,7 @@ describe('the pane', () => {
     const ran = await runCommand($, w)
     expect(ran.text).toBeUndefined()
     expect(w.toasts.at(-1)).toMatch(/fullscreen/)
+    expect(w.toastCalls.at(-1)?.place).toBeUndefined(), 'the fullscreen notice stays a floating toast'
     expect(w.panes.has('add-to-chat')).toBe(false)
   })
 
@@ -421,6 +435,7 @@ describe('the pane', () => {
     await pane.press({ key: 'send' })
     expect(w.fills).toEqual([])
     expect(w.toasts.at(-1)).toBe(SEND_REFUSED)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'send' })
     await pane.unmount()
     expect(await tabCount($)).toBe(1)
   })
@@ -1103,6 +1118,7 @@ describe('sent prompts', () => {
     const pane = await mountPane($)
     await pane.press({ key: 'jump' })
     expect(w.toasts.at(-1)).toBe(NOT_DRAWN)
+    expect(w.toastCalls.at(-1)).toMatchObject({ place: 'bar', key: 'jump' })
   })
 
   test('opened from the history before its row is drawn, there is nothing to jump to', async ($, on) => {

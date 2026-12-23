@@ -29,6 +29,8 @@ export type PromptHintValues = {
   columns: number
   /** Claude Code's line as it draws it (`PromptHint`'s `hint`): the offer goes beside it, in the cells it leaves. */
   hint: string
+  /** The prompt is in shell mode (`!`): a command sent from it takes no Annotations with it. */
+  isShellMode: boolean
 }
 
 /** Where a floating Box's `left` counts from: the row's indent, two cells in. */
@@ -110,7 +112,7 @@ export function promptHint(
   act: { toggle: () => unknown; add: () => unknown; dismiss: () => unknown },
 ): RenderElement {
   const { Box, Button } = el
-  const label = hintLabel(v.count, v.isPaneDrawn)
+  const label = hintLabel(v.count, v.isPaneDrawn, v.isShellMode)
   const isOffered = v.offer !== null && !v.isPaneDrawn
   // With Annotations pending the count row is there already: the offer
   // goes on it, after the count, where it fits.

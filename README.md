@@ -39,9 +39,8 @@ Sent, the prompt row shows what you typed; Claude's reply cites each annotation:
 
 ## Requirements
 
-- Claude Code 2.1.300 or later, with mods. Earlier versions do not load this version of the mod; on them, use 0.2.1.
+- Claude Code 2.1.337 or later, with mods ([why](docs/adr/0016-require-claude-code-2-1-337.md)). Earlier versions do not load this version of the mod; on them, use 0.5.6.
 - In a terminal, **fullscreen mode**: `CLAUDE_CODE_NO_FLICKER=1`. Outside it the terminal owns the mouse selection and no mod can read it ([why](docs/adr/0001-fullscreen-only-polled-selection.md)).
-- On the desktop app, Claude Code 2.1.325 or later for the right-click row ([Desktop app](#desktop-app)).
 
 ## Install
 
@@ -57,7 +56,7 @@ Answer `y` to add the marketplace, then pick a scope. Start Claude Code with `CL
 
 The pane opens when you ask for it: `/add-to-chat`, or the count under the prompt once something is added. It sits beside the transcript, or above the prompt under 110 columns. Its first row says `Select text in the transcript to add it.`
 
-1. **Select** text in the transcript with the mouse. The line under the prompt offers `[ ✚ Add to chat ] "…" ✕` (the pane's first row does, while the pane is open). Click the button, or run `/add-to-chat`; `✕` dismisses the offer.
+1. **Select** text in the transcript with the mouse. The line under the prompt offers `[ ✚ Add to chat ] "…" ✕` (the pane's first row does, while the pane is open). Click the button, run `/add-to-chat`, or press `ctrl+x c` at the prompt; `✕` dismisses the offer.
 2. The annotation gets a **tab** (`1: Claude ✕   2: You ✕`); press its digit to switch to it. The open tab shows the whole excerpt, where it came from, and a **Comment** field: click it and type (Enter saves it; switching tabs or sending keeps it too). Or leave it empty.
 3. Repeat. Each annotated text gets a mark like `⁽¹⁾` in the transcript. Close a tab with its `✕` to remove that annotation. `📎 N annotations · hide pane` under the prompt counts them; click it to hide the pane or show it again.
 4. **Send** your prompt as usual. Your message shows as what you typed plus `📎 N annotations ↗`; ctrl+o shows what the model received. With nothing to type, `[ Send ]` puts `(see annotations)` in the prompt for you to send.

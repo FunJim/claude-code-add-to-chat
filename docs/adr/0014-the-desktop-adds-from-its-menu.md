@@ -12,7 +12,7 @@ Minimized to the app's widget (`Pane` props' `placement: "widget"`), the pane dr
 
 ## Consequences
 
-- `ContextMenu` is drawn from Claude Code 2.1.325 or so; on older builds the hook never runs and the desktop pane's hint (`Select text in the transcript, right-click it, …`) points at a row that is not there. The floor stays 2.1.300 ([ADR 0009](0009-require-claude-code-2-1-300.md)): an unknown component in a matcher only makes validate warn that the hook never runs.
+- `ContextMenu` is drawn from Claude Code 2.1.325 or so; on older builds the hook never runs and the desktop pane's hint (`Select text in the transcript, right-click it, …`) points at a row that is not there. The floor then stayed 2.1.300 ([ADR 0009](0009-require-claude-code-2-1-300.md)); it is now 2.1.337 ([ADR 0016](0016-require-claude-code-2-1-337.md)), which includes this. An unknown component in a matcher only makes validate warn that the hook never runs.
 - `claude plugin test` on 2.1.300 refuses to mount a `ContextMenu`, so CI now runs the tests and the end-to-end suite on the build they were written against (2.1.332) and runs `claude plugin validate` alone on the floor. Pin both in `.github/workflows/ci.yml`.
 - The end-to-end suite drives terminals only: the menu and the widget are covered by unit tests.
 - `/add-to-chat` still answers from `command.run`, whose input names no surface: run from the desktop, it says fullscreen is needed.

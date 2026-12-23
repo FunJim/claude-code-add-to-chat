@@ -4,9 +4,8 @@ Codex's "Add to chat", for Claude Code. Select any text in the transcript (a lin
 
 ## Requirements
 
-- Claude Code 2.1.300 or later, with mods.
+- Claude Code 2.1.337 or later, with mods.
 - In a terminal, fullscreen mode: start Claude Code with `CLAUDE_CODE_NO_FLICKER=1`, or set it under `env` in your settings. Outside fullscreen the terminal owns the mouse selection and no mod can read it.
-- In the desktop app, Claude Code 2.1.325 or later, for the right-click menu row.
 
 ## Install
 
@@ -19,7 +18,7 @@ At the prompt of a Claude Code session:
 ## Use
 
 1. Select text in the transcript.
-   - Terminal: the line under the prompt offers `[ ✚ Add to chat ]`; click it, or run `/add-to-chat`.
+   - Terminal: the line under the prompt offers `[ ✚ Add to chat ]`; click it, run `/add-to-chat`, or press `ctrl+x c` at the prompt.
    - Desktop app: right-click the selection and choose `✚ Add to chat`.
 2. Each annotation gets a tab in the pane with its excerpt, where it came from, and a Comment field. Leave the comment empty, or type a question about the excerpt.
 3. Send your prompt as usual. It shows as what you typed plus `📎 N annotations ↗`, and Claude's reply marks the sentences that answer each annotation.

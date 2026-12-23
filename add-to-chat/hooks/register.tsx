@@ -200,6 +200,18 @@ async function addFromMenu($: EngineInterface, selection: Selection) {
   if ('annotation' in added || added.reason === 'pending') await openPane($)
 }
 
+/**
+ * The prompt's shortcut, ctrl+x c: adds the reported selection and opens the
+ * pane on it, with the toast /add-to-chat raises. Run off the key's answer:
+ * a ui.key hook has 50ms, `$` calls included.
+ */
+async function addFromShortcut($: EngineInterface) {
+  const added = await addSelection($, true)
+  if (!('annotation' in added) && added.reason !== 'pending') return
+  await openPane($)
+  $.ui.toast('annotation' in added ? addedToast(added.annotation.index) : ALREADY_ADDED, { place: 'bar', key: 'add' })
+}
+
 /** Done with a selection: it is not offered again until another is made. */
 async function markHandled($: EngineInterface, key: string | undefined) {
   // `handled` before the offer goes: a poll that reads the offer gone then
@@ -266,8 +278,11 @@ async function editPending($: EngineInterface, edit: (p: Pending) => Pending): P
   const was: Pending = { list, drafts, tab, recalled: back }
   const now = edit(was)
   await Promise.all([
-    now.list !== was.list && update($, pending, () => now.list),
-    now.drafts !== was.drafts && update($, commentDrafts, () => now.drafts),
+    // Kept with the conversation: a resume or a fork brings the pending
+    // Annotations back, /clear starts without them. Every write of these two
+    // says so, or it stops them coming back (StateSetOptions).
+    now.list !== was.list && update($, pending, () => now.list, { lasts: 'transcript' }),
+    now.drafts !== was.drafts && update($, commentDrafts, () => now.drafts, { lasts: 'transcript' }),
     now.tab !== was.tab && update($, paneTab, () => now.tab),
     now.recalled !== was.recalled && update($, recalled, () => now.recalled),
   ])
@@ -392,7 +407,7 @@ async function editOriginals($: EngineInterface, edit: (map: Originals) => { ori
  */
 async function sendPending($: EngineInterface) {
   const filled = await $.prompt.fill({ text: SEND_PLACEHOLDER })
-  if (!filled.isFilled) $.ui.toast(SEND_REFUSED)
+  if (!filled.isFilled) $.ui.toast(SEND_REFUSED, { place: 'bar', key: 'send' })
 }
 
 /** Shows a sent prompt's Annotations in the pane, from its row's 📎. */
@@ -408,7 +423,7 @@ async function jumpToSent($: EngineInterface) {
   const requestId = mode.requestId ?? promptRows.get(mode.hash)
   const moved =
     requestId === undefined ? { deny: 'not drawn' } : await $.ui.scroll({ to: { requestId }, block: 'center' }).catch((err: unknown) => ({ deny: String(err) }))
-  if ('deny' in moved) $.ui.toast(NOT_DRAWN)
+  if ('deny' in moved) $.ui.toast(NOT_DRAWN, { place: 'bar', key: 'jump' })
 }
 
 export const register: Register = on => {
@@ -447,8 +462,8 @@ export const register: Register = on => {
     }
     await openPane($)
     const added = await addSelection($, true)
-    if ('annotation' in added) $.ui.toast(addedToast(added.annotation.index))
-    else if (added.reason === 'pending') $.ui.toast(ALREADY_ADDED)
+    if ('annotation' in added) $.ui.toast(addedToast(added.annotation.index), { place: 'bar', key: 'add' })
+    else if (added.reason === 'pending') $.ui.toast(ALREADY_ADDED, { place: 'bar', key: 'add' })
     return {}
   })
 
@@ -561,7 +576,7 @@ export const register: Register = on => {
     return promptHint(
       $.ui.resolve(e),
       engine,
-      { count: list.length, isPaneDrawn: isDrawn, offer: offer === null ? null : offer.text, columns: e.viewport?.columns ?? 80, hint: e.props.hint },
+      { count: list.length, isPaneDrawn: isDrawn, offer: offer === null ? null : offer.text, columns: e.viewport?.columns ?? 80, hint: e.props.hint, isShellMode: (e.props as { isShellMode?: true }).isShellMode === true },
       // Each returns its promise: the press waits for the work it starts.
       { toggle: () => (isDrawn ? hidePane($) : openPane($)), add: () => addSelection($), dismiss: () => dismissOffer($) },
     )
@@ -584,6 +599,14 @@ export const register: Register = on => {
       await boxChanged($, e.text, e.origin.kind)
     }
     return changed
+  })
+
+  // ctrl+x c at the prompt: adds the selection and opens the pane, as
+  // /add-to-chat does with one. (ctrl+x a is already bound.) The key is taken
+  // at once; the work follows.
+  on('ui.key', { component: 'Prompt', key: 'ctrl+x c' }, async $ => {
+    void addFromShortcut($)
+    return {}
   })
 
   // The desktop app's right-click menu on selected transcript text: a row
@@ -648,7 +671,7 @@ export const register: Register = on => {
         dismiss: () => dismissOffer($),
         show: index => editPending($, p => shown(p, index)),
         remove: index => removeAnnotation($, index),
-        draft: (index, value) => update($, commentDrafts, now => drafted(now, index, value)),
+        draft: (index, value) => update($, commentDrafts, now => drafted(now, index, value), { lasts: 'transcript' }),
         comment: (index, value) => saveComment($, index, value),
         send: () => sendPending($),
         openHistory: async () => {

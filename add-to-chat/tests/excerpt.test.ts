@@ -141,3 +141,9 @@ describe('Citations', () => {
     expect(drawCitations(md, 2)).toBe('a :annotation{index="0"} b `②` c :annotation{index="3"}')
   })
 })
+
+test('a mark in a prompt pasted inside pasted_content tags is bare: the row draws that block raw', () => {
+  const md = '<pasted_content id="e1">\n(3) Read the file missing.txt (it does not exist).\n</pasted_content>'
+  expect(drawMarks(md, [{ index: 1, text: 'Read the file missing.txt' }], 'user')).toContain('missing.txt⁽¹⁾ (it')
+  expect(drawMarks(md, [{ index: 1, text: 'not there' }], 'user')).toStartWith('① ')
+})

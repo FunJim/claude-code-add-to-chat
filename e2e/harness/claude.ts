@@ -42,6 +42,8 @@ export type LaunchOptions = {
   pluginDir?: string
   /** Variables for Claude Code, through its settings. */
   env?: Record<string, string>
+  /** The model id to run the session on; REAL_MODEL (`haiku`) when left out. */
+  model?: string
 }
 
 export class NotOnScreen extends Error {}
@@ -90,7 +92,7 @@ export class ClaudeSession {
     const argv = [
       'claude',
       '--model',
-      REAL_MODEL,
+      o.model ?? REAL_MODEL,
       '--plugin-dir',
       o.pluginDir ?? PLUGIN_DIR,
       '--plugin-dir',
