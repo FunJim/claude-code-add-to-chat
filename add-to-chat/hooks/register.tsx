@@ -15,7 +15,7 @@ import { PANE_COLUMNS, PANE_ID, commentKey, idleHintFor, ownWords, paneGlance, p
 import { lineWords, promptHint } from './prompt-hint'
 import { promptRow } from './prompt-row'
 import { promptRowView, replyText } from './rows'
-import { SYSTEM_ROWS, TOOL_ROWS, isSelectionOf, judge, noteOf, rowSource, selectionKey } from './selection'
+import { SYSTEM_ROWS, TOOL_ROWS, isSelectionOf, judge, noteOf, reflowedHandled, rowSource, selectionKey } from './selection'
 import type { Selection, Surroundings, Verdict } from './selection'
 import { forgotten, keysToLoad, loaded, originalOf, promptHash, remembered, stored, withReplies } from './originals'
 import type { Originals, StoreWrite } from './originals'
@@ -25,6 +25,7 @@ const pending = atom({ plugin: 'add-to-chat', key: 'pending' } as const, [])
 const candidate = atom({ plugin: 'add-to-chat', key: 'candidate' } as const, null)
 const handled = atom({ plugin: 'add-to-chat', key: 'handled' } as const, null)
 const outside = atom({ plugin: 'add-to-chat', key: 'outside' } as const, null)
+const settling = atom({ plugin: 'add-to-chat', key: 'settling' } as const, null)
 const selectionNote = atom({ plugin: 'add-to-chat', key: 'selectionNote' } as const, null)
 const isPaneOpen = atom({ plugin: 'add-to-chat', key: 'isPaneOpen' } as const, false)
 const isPaneDrawn = atom({ plugin: 'add-to-chat', key: 'isPaneDrawn' } as const, false)
@@ -39,6 +40,8 @@ const replyCounts = atom({ plugin: 'add-to-chat', key: 'replyCounts' } as const,
 const paneMode = atom({ plugin: 'add-to-chat', key: 'paneMode' } as const, { kind: 'pending' } as PaneMode)
 
 const POLL_MS = 250
+/** How many polls a row just added from may take to reflow. */
+const SETTLE_TICKS = 4
 /** How long after the prompt box empties a submit has surely read what is pending. */
 const CLEAR_GRACE_MS = 1_000
 
@@ -121,7 +124,7 @@ function offerKey(offer: Candidate | null): string | null {
 async function poll($: EngineInterface, watch: PollWatch) {
   // The offer before what decides it (see markHandled).
   const offered = await read($, candidate)
-  const [selection, near, panes, sessionId] = await Promise.all([$.ui.selection(), surroundings($, false), $.ui.panes(), $.session.id()])
+  const [selection, near, panes, sessionId, settle] = await Promise.all([$.ui.selection(), surroundings($, false), $.ui.panes(), $.session.id(), read($, settling)])
   // The pane's words only once there is a selection to tell them from.
   const around = selection === undefined ? near : { ...near, paneWords: await paneWordsOf($, near.pending) }
 
@@ -158,8 +161,22 @@ async function poll($: EngineInterface, watch: PollWatch) {
   let decide = around
   const was = around.handled
   if (was !== null && (selection === undefined || selectionKey(selection) !== was)) {
-    await update($, handled, now => (now === was ? null : now))
-    decide = { ...around, handled: null }
+    // A selection the engine reports in the row just added from is the row
+    // reflowing under it (the mark, the pane): not a new selection to offer.
+    const reflowed = reflowedHandled(was, settle?.requestId ?? null, selection)
+    if (reflowed !== undefined) {
+      await update($, handled, () => reflowed)
+      await update($, settling, () => null)
+      decide = { ...around, handled: reflowed }
+    } else {
+      await update($, handled, now => (now === was ? null : now))
+      decide = { ...around, handled: null }
+      if (settle !== null) await update($, settling, () => null)
+    }
+  } else if (settle !== null) {
+    // Same selection (or none yet): keep watching the row, for a few polls.
+    if (selection === undefined || selection.requestId !== settle.requestId || settle.ticks <= 1) await update($, settling, () => null)
+    else await update($, settling, () => ({ requestId: settle.requestId, ticks: settle.ticks - 1 }))
   }
 
   // The pane previews the Excerpt as it will be kept, marks and 📎 gone;
@@ -208,6 +225,10 @@ async function addFromMenu($: EngineInterface, selection: Selection) {
 async function addFromShortcut($: EngineInterface) {
   const added = await addSelection($, true)
   if (!('annotation' in added) && added.reason !== 'pending') return
+  // Adding the mark and opening the pane reflow the row: the engine may
+  // report other text in it right after (see poll).
+  const requestId = 'annotation' in added ? added.annotation.requestId : (await $.ui.selection())?.requestId
+  if (requestId !== undefined) await update($, settling, () => ({ requestId, ticks: SETTLE_TICKS }))
   await openPane($)
   $.ui.toast('annotation' in added ? addedToast(added.annotation.index) : ALREADY_ADDED, { place: 'bar', key: 'add' })
 }

@@ -103,6 +103,18 @@ function isOwn(text: string, around: Surroundings): boolean {
   return flatten(around.draft).includes(text) || around.paneWords.some(line => flatten(line).includes(text))
 }
 
+/**
+ * A selection the engine reports differently in the row just added from is
+ * the row reflowing under it (the mark, the pane), not a new selection: the
+ * key to mark handled as, when `settling` is that row and the selection
+ * changed; undefined otherwise.
+ */
+export function reflowedHandled(handled: string | null, settling: string | null, selection: Selection | undefined): string | undefined {
+  if (handled === null || settling === null || selection === undefined) return undefined
+  const key = selectionKey(selection)
+  return key !== handled && selection.requestId === settling ? key : undefined
+}
+
 /** Whether `selection` is where Annotation `a` was added from: its Excerpt, in its row. */
 export function isSelectionOf(selection: Selection | undefined, a: { text: string; requestId?: string }): boolean {
   const excerpt = excerptOf(selection)

@@ -5,7 +5,7 @@ import type { Annotation } from '../types'
 import { marksFor } from '../hooks/annotations'
 import { frameScrolls, shownTab } from '../hooks/pane'
 import { promptRowView, replyText } from '../hooks/rows'
-import { excerptOf, judge, noteOf, rowSource, selectionKey } from '../hooks/selection'
+import { excerptOf, judge, noteOf, reflowedHandled, rowSource, selectionKey } from '../hooks/selection'
 import type { Surroundings } from '../hooks/selection'
 import { ownWords } from '../hooks/pane'
 import { countRowFit, lineWords, offerFit } from '../hooks/prompt-hint'
@@ -243,4 +243,16 @@ test("an Excerpt's frame scrolls only where it and the rest would pass the body'
   const narrow = { ...a, text: Array.from({ length: 8 }, () => 'word word').join('\n') }
   expect(frameScrolls(28, 10, narrow, 8)).toBe(false)
   expect(frameScrolls(27, 10, narrow, 8)).toBe(true)
+})
+
+test('a selection change in the row just added from is absorbed as reflow, once; another row is not', () => {
+  const a = { text: 'Ran the', requestId: 'r1' }
+  const b = { text: 'ile not', requestId: 'r1' }
+  const c = { text: 'ile not', requestId: 'r2' }
+  expect(reflowedHandled(selectionKey(a), 'r1', b)).toBe(selectionKey(b))
+  expect(reflowedHandled(selectionKey(a), 'r1', a)).toBeUndefined()
+  expect(reflowedHandled(selectionKey(a), 'r1', c)).toBeUndefined()
+  expect(reflowedHandled(selectionKey(a), null, b)).toBeUndefined()
+  expect(reflowedHandled(null, 'r1', b)).toBeUndefined()
+  expect(reflowedHandled(selectionKey(a), 'r1', undefined)).toBeUndefined()
 })
