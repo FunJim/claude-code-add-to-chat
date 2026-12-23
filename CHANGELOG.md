@@ -4,6 +4,12 @@ All notable changes to add-to-chat are listed here. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-23
+
+### Fixed
+
+- After `ctrl+x c` adds the selection, closing the pane no longer brings back an `Add to chat` offer for the text the row reflowed under the selection.
+
 ## [0.5.7] - 2026-12-23
 
 ### Added
@@ -156,7 +162,8 @@ First release, for Claude Code 2.1.296.
 - The Annotation Template: a Codex-style default, or a Mustache-subset file (`templatePath`) that replaces the prompt or rides beside it as context.
 - Prompt rows drawn as what was typed plus `📎 N annotations`, kept across `--resume`.
 
-[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.7...HEAD
+[Unreleased]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.8...HEAD
+[0.5.8]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.7...v0.5.8
 [0.5.7]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.6...v0.5.7
 [0.5.6]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.5...v0.5.6
 [0.5.5]: https://github.com/FunJim/claude-code-add-to-chat/compare/v0.5.4...v0.5.5
