@@ -33,7 +33,7 @@ describe(HINT, () => {
     // From the prompt to the count row: Claude Code's copy notice, above the prompt, may move both.
     const below = async () => (await rowOf(hintLabel(1, false))) - (await rowOf('❯'))
     const gap = await below()
-    await claude.select('running or done')
+    await claude.select('Anything else you\'d like')
     await waitFor('the second offer', async () => locate(await claude.screen(), ADD_LABEL) !== undefined, { timeoutMs: 5_000 })
     const second = await claude.screen()
     assert.ok(second.split('\n').some(r => r.includes(hintLabel(1, false)) && r.includes(ADD_LABEL)), `offered on the count row:\n${second}`)
@@ -47,7 +47,7 @@ describe(HINT, () => {
     await claude.mouse.click({ x: count.x + 2, y: count.y })
     await waitFor('the pane', async () => paneArea(await claude.screen()) !== undefined, { timeoutMs: 5_000 })
     // Open on the last added.
-    assert.ok(await claude.paneShows('running or done'))
+    assert.ok(await claude.paneShows('Anything else you\'d like'))
   })
 
   scenario(HINT, 'typing in the prompt keeps the offer; sending the prompt takes it away', { drivers: ['herdr'], usesModel: true }, async ctx => {
@@ -91,7 +91,7 @@ describe(HINT, () => {
     assert.equal(await claude.isShowing(ADD_LABEL), false, 'the offer is gone from the line')
     assert.deepEqual(await claude.probe.pending(), [])
     await ctx.step('another selection, then the first again: the line offers it')
-    await claude.select('running or done')
+    await claude.select('Anything else you\'d like')
     await waitFor('the offer under the prompt', async () => locate(await claude.screen(), ADD_LABEL) !== undefined, { timeoutMs: 5_000 })
     await claude.select('Ran the')
     await waitFor('the offer under the prompt', async () => locate(await claude.screen(), ADD_LABEL) !== undefined, { timeoutMs: 5_000 })

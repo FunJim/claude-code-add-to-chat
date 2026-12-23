@@ -110,7 +110,7 @@ A selection is rendered text, so matching goes through a projection: the markdow
 - `~~strike~~` is drawn with its tildes, so `~` is kept.
 - `_` inside a word (letters or digits on both sides) is literal.
 
-The mark goes after the match's end, past closing markup right after it (`` ` ``, `**`, `](url)`), so it never lands inside inline code or a link. In a fenced code block it falls back to the row's start. Marks are wrapped in inline code (`` `⁽ⁿ⁾` ``) to take the terminal's code colour; next to another backtick a U+200B keeps the two spans apart.
+The mark goes after the match's end, past closing markup right after it (`` ` ``, `**`, `](url)`), so it never lands inside inline code or a link. In a fenced code block it falls back to the row's start. Marks are wrapped in inline code (`` `⁽ⁿ⁾` ``) to take the terminal's code colour; next to another backtick a U+200B keeps the two spans apart. In a prompt pasted inside `<pasted_content>` tags, which Claude Code draws raw, the mark is bare.
 
 After the prompt is sent the marks go and numbering restarts at 1.
 

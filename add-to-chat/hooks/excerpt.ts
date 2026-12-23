@@ -197,19 +197,24 @@ const BLOCK_START = /^ {0,3}(#|>|[-*+] |\d+[.)] |`{3}|~{3}|\|)/
 export function drawMarks(md: string, marks: readonly Mark[], kind: RowKind): string {
   if (marks.length === 0) return md
   const projection = project(md, kind)
+  // A prompt pasted in Claude Code is stored inside `<pasted_content>` tags,
+  // which its row draws as raw HTML: inline-code backticks there show as
+  // text, so the mark goes bare.
+  const wraps = kind !== 'user' || !md.includes('<pasted_content')
   const placed: { at: number; mark: string }[] = []
   const unplaced: string[] = []
   for (const m of marks) {
     const p = place(projection, m.text)
     if (p === undefined) unplaced.push(circled(m.index))
-    else placed.push({ at: p.at, mark: p.isInCode ? superscript(m.index) : codeMark(superscript(m.index), md, p.at) })
+    else placed.push({ at: p.at, mark: p.isInCode || !wraps ? superscript(m.index) : codeMark(superscript(m.index), md, p.at) })
   }
   let text = md
   for (const { at, mark } of placed.sort((a, b) => b.at - a.at)) {
     text = text.slice(0, at) + mark + text.slice(at)
   }
   if (unplaced.length > 0) {
-    text = codeMark(unplaced.join('')) + (BLOCK_START.test(text) ? '\n\n' : ' ') + text
+    const head = unplaced.join('')
+    text = (wraps ? codeMark(head) : head) + (BLOCK_START.test(text) ? '\n\n' : ' ') + text
   }
   return text
 }

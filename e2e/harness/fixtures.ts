@@ -41,21 +41,22 @@ export const FIXTURE_SESSION = 'e2e00000-0000-4000-8000-000000000001'
 export const FIXTURE_TRANSCRIPT = join(FIXTURES_DIR, 'transcript.jsonl')
 
 /** Placeholders the recording carries instead of machine-specific values. */
-const TOKENS = { cwd: '__ATC_CWD__', slug: '__ATC_SLUG__', home: '__ATC_HOME__' } as const
+const TOKENS = { cwd: '__ATC_CWD__', slug: '__ATC_SLUG__', home: '__ATC_HOME__', tmp: '__ATC_TMP__' } as const
 
 /**
  * Entries of a recorded session that describe the machine it ran on, not
  * the conversation: the installed skills, agents and MCP servers, the tool
  * list snapshot and the deferred tools, the model's identity, the environment (platform, shell, OS
- * version), and reload notices; and the API requests as sent (from 2.1.339:
- * the system prompt, the request's parameters, and how the model is
- * reached). No row draws them.
+ * version), reload notices, and the hooks the machine runs (their commands
+ * and results); and the API requests as sent (from 2.1.339: the system
+ * prompt, the request's parameters, and how the model is reached). No row
+ * draws them.
  */
-const MACHINE_ATTACHMENTS = ['skill_listing', 'agent_listing_delta', 'mcp_instructions_delta', 'prompt_snapshot', 'deferred_tools_delta', 'deferred_tools_record', 'model', 'environment']
+const MACHINE_ATTACHMENTS = ['skill_listing', 'agent_listing_delta', 'mcp_instructions_delta', 'prompt_snapshot', 'deferred_tools_delta', 'deferred_tools_record', 'model', 'environment', 'hook_success']
 const MACHINE_ENTRIES = ['api-request', 'api-request-blob', 'api-request-route', 'api-request-shape']
 
 function isMachineContext(entry: { type?: string; subtype?: string; attachment?: { type?: string } }): boolean {
-  if (entry.type === 'system' && entry.subtype === 'informational') return true
+  if (entry.type === 'system' && (entry.subtype === 'informational' || entry.subtype === 'stop_hook_summary')) return true
   if (MACHINE_ENTRIES.includes(entry.type ?? '')) return true
   return MACHINE_ATTACHMENTS.includes(entry.attachment?.type ?? '')
 }
@@ -120,6 +121,8 @@ export function forFixture(jsonl: string, { sessionId, cwd }: { sessionId: strin
     .replaceAll(projectSlug(cwd), TOKENS.slug)
     .replaceAll(cwd, TOKENS.cwd)
     .replaceAll(homedir(), TOKENS.home)
+    // The engine's temporary folder carries the user's uid (`claude-501`).
+    .replace(/(?:\/private)?\/tmp\/claude-\d+/g, TOKENS.tmp)
 }
 
 /** A fresh sandbox holding the fixture project; resolves its real path. */

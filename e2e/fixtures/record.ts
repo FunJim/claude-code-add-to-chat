@@ -2,9 +2,10 @@
 // Records e2e/fixtures/transcript.jsonl: one real session holding every kind
 // of transcript row the scenarios select from, so they run on the same rows
 // every time without calling the model. Re-record after a Claude Code update
-// changes how rows are stored:  node e2e/fixtures/record.ts
+// changes how rows are stored:  node e2e/fixtures/record.ts [--model <id>]
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { parseArgs } from 'node:util'
 
 import { ClaudeSession } from '../harness/claude.ts'
 import { sleep, waitFor } from '../harness/exec.ts'
@@ -59,10 +60,12 @@ async function replyRow(claude: ClaudeSession, head: string, timeoutMs: number) 
   }, { timeoutMs, intervalMs: 2_000 })
 }
 
+const { values: args } = parseArgs({ options: { model: { type: 'string' } } })
+
 const host = new TmuxHost('atc-record', join(E2E_DIR, 'results', 'record-narration.log'))
 const cwd = await sandbox('record')
 await writeFile(join(cwd, 'REPORT.md'), `${REPORT}\n`)
-const claude = await ClaudeSession.launch(host, join(E2E_DIR, 'results', 'record'), { kind: 'real' }, { name: 'record', cwd })
+const claude = await ClaudeSession.launch(host, join(E2E_DIR, 'results', 'record'), { kind: 'real' }, { name: 'record', cwd, ...(args.model === undefined ? {} : { model: args.model }) })
 try {
   console.log('1/4 the rich prompt (subagent, background command, reads, report)…')
   await claude.submit(FIRST, { timeoutMs: 300_000 })

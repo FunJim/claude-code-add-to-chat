@@ -31,6 +31,7 @@ What a selection gives against the row's `props.text`:
 - `indexOf` on `props.text` matched 11 of 17 selections (including mid-drag states); every one across inline code, bold or a link failed. The projection described in [design.md](design.md#marks-in-the-transcript) matched 17/17.
 - `~~strike~~` is drawn with its tildes. A lone ```` ``` ```` in a reply is not a code span opener (CommonMark: equal-length runs, not across a paragraph). `\w` counts `_`, so word-internal `_` must be judged with `\p{L}\p{N}`.
 - A mark right after a code span (`` `let` `⁽¹⁾` ``) would merge the two spans into one double-backtick span; a U+200B between them prevents it.
+- A prompt pasted in Claude Code (2.1.355) is stored with `<pasted_content id="…">` tags around its text and drawn as raw HTML: the tags and the backticks inside show literally, and a mark wrapped in backticks shows them too. Measured on 2.1.355 (fixture re-recorded with `e2e:record`).
 - Inline-code marks draw in colour 153, the code colour.
 
 Rows by type (adding from each, with Source and mark):
@@ -41,7 +42,7 @@ Rows by type (adding from each, with Source and mark):
 | reply text: headings, table cells, quotes, nested and numbered lists, inline code, `__bold__`, `_italic_`, `~~strike~~`, CJK, emoji | `AssistantMessage` (one uuid per text block) | assistant | ✓ |
 | a table line across columns (with `│`), a fenced code block | `AssistantMessage` | assistant | at row start |
 | tool call headers, results, diffs | `ToolUse` / `ToolResult` (`tool_use_id`) | tool | — |
-| a collapsed group `Read 3 files, ran 1 shell command` | `ToolGroup` (`collapsed-…`) | tool | — |
+| a collapsed group `Thought for 3s, read 3 files · 1 failed` | `ToolGroup` (`collapsed-…`) | tool | — |
 | `Baked for 11s` | `TurnDuration` | system | — |
 | subagent and background-command notifications | `UserMessage`, origin `task-notification` | system | — |
 | a plugin command's output | `CommandOutput` | system | — |

@@ -22,7 +22,7 @@ export type FixtureRow = {
 /** Rows from the person's prompt and Claude's replies: they get marks. */
 export const REPLY_ROWS: readonly FixtureRow[] = [
   { kind: 'your prompt', text: 'Read the file missing.txt', source: 'user', components: ['UserMessage'], mark: 'after' },
-  { kind: 'reply text', text: 'running or done', source: 'assistant', components: ['AssistantMessage'], mark: 'after' },
+  { kind: 'reply text', text: 'Anything else you\'d like', source: 'assistant', components: ['AssistantMessage'], mark: 'after' },
   { kind: 'table cell', text: 'replied SUB-OK the answer is 42', source: 'assistant', components: ['AssistantMessage'], mark: 'after' },
   { kind: 'blockquote', text: 'so reading it failed', source: 'assistant', components: ['AssistantMessage'], mark: 'after' },
   { kind: 'nested list item', text: 'Defines add(a, b) and greet', source: 'assistant', components: ['AssistantMessage'], mark: 'after' },
@@ -39,12 +39,12 @@ export const REPLY_ROWS: readonly FixtureRow[] = [
 
 /** Rows that are neither a reply nor a prompt: tool rows, Claude Code's own, and rows no hook sees. No marks. */
 export const OTHER_ROWS: readonly FixtureRow[] = [
-  { kind: 'tool call', text: 'Agent(Subagent reply', source: 'tool', components: ['ToolUse', 'ToolResult'] },
+  { kind: 'tool call', text: 'Agent(Reply with exact', source: 'tool', components: ['ToolUse', 'ToolResult'] },
   { kind: 'tool result', text: 'Backgrounded agent', source: 'tool', components: ['ToolUse', 'ToolResult'] },
-  { kind: 'collapsed tool group', text: 'Read 3 files, ran 1 shell', source: 'tool', components: ['ToolGroup'] },
-  { kind: 'turn duration', text: 'Crunched for 7s', source: 'system', components: ['TurnDuration'] },
-  { kind: 'subagent notification', text: 'Subagent reply check" finished', source: 'system', components: ['UserMessage'] },
-  { kind: 'background command notification', text: 'Background command "Sleep 4', source: 'system', components: ['UserMessage'] },
+  { kind: 'collapsed tool group', text: 'read 3 files', source: 'tool', components: ['ToolGroup'] },
+  { kind: 'turn duration', text: 'Baked for 17s', source: 'system', components: ['TurnDuration'] },
+  { kind: 'subagent notification', text: 'Reply with exact string" finished', source: 'system', components: ['UserMessage'] },
+  { kind: 'background command notification', text: 'Background command "Run background', source: 'system', components: ['UserMessage'] },
   { kind: 'bash-mode input', text: 'echo BANG-MODE', source: 'transcript' },
   { kind: 'bash-mode output', text: 'BANG-MODE outpu', nth: 2, source: 'transcript' },
   { kind: 'slash command input', text: '/probe-ou', source: 'transcript' },
